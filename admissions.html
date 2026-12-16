@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="查看材控相关院校的历年招生通知、官方来源及新一届公告关注渠道。">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#2563eb">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="招生信息 · 保研直通车">
+  <meta property="og:description" content="查看材控相关院校的历年招生通知、官方来源及新一届公告关注渠道。">
+  <meta property="og:site_name" content="保研直通车">
+  <title>招生信息 · 保研直通车</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .admission-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .admission-filter { display: grid; gap: 4px; flex: 1 1 135px; min-width: 0; }
+    .admission-filter.search { flex-basis: 220px; }
+    .admission-filter select, .admission-filter input[type="text"] { width: 100%; min-width: 0; }
+    .admission-list .notice-top h3 { margin: 0; }
+    .admission-list .notice-foot .deadline b { color: var(--text); }
+    .admission-list .notice-foot .link { margin-left: 0; }
+    @media (max-width: 440px) {
+      .admission-filter { flex-basis: calc(50% - 12px); }
+      .admission-filter.search { flex-basis: 100%; }
+    }
+  </style>
+  <link rel="stylesheet" href="css/portal.css">
+</head>
+<body data-page="admissions">
+
+  <header class="site-header" id="site-header"><noscript><nav class="container fallback"><a href="index.html">首页</a> · <a href="admissions.html">招生信息</a> · <a href="camps.html">冬令营</a> · <a href="database.html">院校</a> · <a href="mentors.html">导师</a> · <a href="guide.html">攻略</a> · <a href="prep.html">面试</a> · <a href="quiz.html">自测</a> · <a href="community.html">经验</a> · <a href="my.html">我的保研</a><p>开启 JavaScript 可使用搜索、筛选和本机记录。</p></nav></noscript></header>
+  <main id="main-content">
+
+  <section class="page-hero">
+    <div class="container">
+      <h1>院校招生信息</h1>
+      <p>按院校、学科和地区查找材控相关的夏令营与推免资料。收藏会出现在「我的保研」，报名时请核对当届、当批次的招生通知。</p>
+      <div class="admission-links">
+        <a class="btn btn-primary btn-sm" href="camps.html">查看冬季活动清单 →</a>
+        <a class="btn btn-ghost btn-sm" href="https://yzst.chsi.com.cn/yzzt/tmzn" target="_blank" rel="noopener">研招网推免指南 ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 10px;">
+    <div class="container">
+
+      <div id="cycleBanner"></div>
+
+      <div class="section-head"><h2 id="noticeHeading">招生资料</h2></div>
+      <p class="cycle-hint" id="cycleHint"></p>
+      <div class="filter-bar" role="group" aria-label="筛选招生资料">
+        <div class="admission-filter">
+          <label for="fType">类型</label>
+          <select id="fType"><option value="">全部</option></select>
+        </div>
+        <div class="admission-filter">
+          <label for="fRegion">地区</label>
+          <select id="fRegion"><option value="">全部</option></select>
+        </div>
+        <div class="admission-filter">
+          <label for="fSubject">学科</label>
+          <select id="fSubject"><option value="">全部</option></select>
+        </div>
+        <div class="admission-filter">
+          <label for="fStatus">资料状态</label>
+          <select id="fStatus">
+            <option value="">全部</option>
+            <option value="verified">仅已核对时间</option>
+            <option value="open">仅截止时间未到</option>
+          </select>
+        </div>
+        <div class="admission-filter search">
+          <label for="fKey">搜索</label>
+          <input type="text" id="fKey" aria-label="院校、学院或专业" placeholder="院校、学院或专业">
+        </div>
+        <span class="count" id="fCount" role="status"></span>
+      </div>
+
+      <div class="notice-list admission-list" id="noticeList" aria-labelledby="noticeHeading"></div>
+      <div class="empty-tip" id="emptyTip" hidden>没有符合筛选条件的资料，可以调整关键词或筛选项。</div>
+
+    </div>
+  </section>
+
+  </main>
+  <footer class="site-footer" id="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/faculty.js"></script>
+  <script src="js/research.js"></script>
+  <script src="js/voices.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    const D = window.SITE_DATA;
+
+    // 初始化筛选选项
+    function fillOptions(id, values) {
+      const sel = document.getElementById(id);
+      [...new Set(values)].sort().forEach(v => {
+        const o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o);
+      });
+    }
+    fillOptions('fType', D.notices.map(n => n.type));
+    fillOptions('fRegion', D.notices.map(n => n.region));
+    fillOptions('fSubject', D.notices.map(n => n.subject));
+
+    const params = new URLSearchParams(location.search);
+    let watchMode = cycleState().archived && params.get('watch') === '1';
+    let target = params.get('id');
+    const watchAction = {
+      '夏令营': '关注院系活动公告，核对活动安排、参加对象与材料要求。',
+      '预推免': '查找目标院系当届接收办法，核对招生专业、学位类型与考核安排。',
+      '九推': '关注研招网当届流程及招生单位发布的接收通知。'
+    };
+
+    function deadlineOf(n) {
+      return n.verified ? window.deadlineStatus(n.deadline, n.deadlineTime) : null;
+    }
+
+    function sourceLabel(n) {
+      return n.sourceLabel || (n.id === 'n00' ? '推免服务系统'
+        : n.verified ? '查看官方通知' : '院校信息入口');
+    }
+
+    function render() {
+      const type = document.getElementById('fType').value;
+      const region = document.getElementById('fRegion').value;
+      const subject = document.getElementById('fSubject').value;
+      const status = document.getElementById('fStatus').value;
+      const key = document.getElementById('fKey').value.trim().toLowerCase();
+
+      const archived = window.cycleState().archived;
+      const list = D.notices.filter(n => {
+        if (type && n.type !== type) return false;
+        if (region && n.region !== region) return false;
+        if (subject && n.subject !== subject) return false;
+        if (status === 'verified' && !n.verified) return false;
+        if (status === 'open' && (archived || !n.verified || !(deadlineOf(n).days >= 0))) return false;
+        if (key && !matchesMentorQuery(key,[n.school, n.college, n.title, n.subject, n.region].join(' '))) return false;
+        return true;
+      });
+
+      list.sort((a, b) => {
+        const bySchool = a.school.localeCompare(b.school, 'zh');
+        if (watchMode) return bySchool;
+        if (a.verified !== b.verified) return a.verified ? -1 : 1;
+        if (!a.verified) return bySchool;
+        const aPast = deadlineOf(a).days < 0;
+        const bPast = deadlineOf(b).days < 0;
+        if (aPast !== bPast) return aPast ? 1 : -1;
+        const byDate = a.deadline.localeCompare(b.deadline);
+        return aPast ? -byDate : byDate;
+      });
+
+      document.getElementById('fCount').textContent = `共 ${list.length} 条${watchMode ? '关注线索' : '资料'}`;
+      const emptyTip = document.getElementById('emptyTip');
+      emptyTip.hidden = list.length > 0;
+      if (!list.length) {
+        emptyTip.textContent = status === 'open' && archived
+          ? '当前资料已归档。可切换到下届关注清单，或查看冬季活动清单。'
+          : '没有符合筛选条件的资料，可以调整关键词或筛选项。';
+      }
+
+      const favorites = new Set(Fav.all().notices);
+      const current = view.slice(list, target ? list.findIndex(n => n.id === target) : -1);
+      document.getElementById('noticeList').innerHTML = current.map(n => {
+        const st = deadlineOf(n);
+        const title = watchMode ? n.school
+          : `${n.school} · ${n.verified ? n.title : `${window.CYCLE.published} 届${n.type}线索`}`;
+        const canLink = /^https?:\/\//i.test(n.url || '');
+        const link = canLink ? `href="${window.esc(n.url)}" target="_blank" rel="noopener"` : '';
+        const titleHtml = canLink && n.verified && !watchMode
+          ? `<a class="notice-title" ${link}>${window.esc(title)}</a>` : window.esc(title);
+        const summary = watchMode ? watchAction[n.type]
+          : (n.verified || n.sourceLabel) ? n.summary : '报名时间和具体要求待核实，可从院校入口查询。';
+        const badge = watchMode ? '关注线索' : n.verified ? '已核对时间' : '时间待核实';
+        const deadline = [n.deadline, n.deadlineTime].filter(Boolean).join(' ');
+        return `
+        <article class="notice-item" id="notice-${window.esc(n.id)}">
+          <div class="notice-top">
+            <div>
+              <h3 class="notice-title">${titleHtml}</h3>
+              <div class="notice-school"><b>${window.esc(n.college)}</b></div>
+            </div>
+            <div class="badges">
+              ${window.favStar('notices', n.id,favorites)}
+              <span class="badge ${window.typeBadge(n.type)}">${window.esc(n.type)}</span>
+              <span class="badge badge-blue">${window.esc(n.level)}</span>
+              <span class="badge ${!watchMode && n.verified ? 'badge-green' : 'badge-gray'}">${badge}</span>
+              ${!watchMode && !archived && st ? `<span class="badge ${st.cls}">${st.text}</span>` : ''}
+            </div>
+          </div>
+          <div class="notice-summary">${window.esc(summary)}</div>
+          <div class="notice-foot">
+            ${!watchMode && n.verified ? `<span class="deadline">${window.esc(n.deadlineLabel || '报名截止')} <b>${window.esc(deadline)}</b></span>` : ''}
+            <a href="admissions.html?id=${encodeURIComponent(n.id)}">站内定位</a><span>${window.esc(n.region)}</span>
+            <span>${window.esc(n.subject)}</span>
+            ${canLink ? `<a class="link" ${link}>${window.esc(watchMode && n.verified && n.id !== 'n00' ? '往届官方通知' : sourceLabel(n))} ↗</a>` : ''}
+          </div>
+        </article>`;
+      }).join('');
+    }
+
+    const view = listView(document.getElementById('noticeList'),['fType','fRegion','fSubject','fStatus','fKey'],render);
+    if (cycleState().archived) document.querySelector('#fStatus [value="open"]').hidden = true;
+    const cycleToggle = document.getElementById('cycleToggle');
+    function renderMode() {
+      const c = window.CYCLE;
+      const archived = window.cycleState().archived;
+      document.getElementById('noticeHeading').textContent = watchMode
+        ? `${c.next} 届关注清单` : `${c.published} 届${archived ? '历史档案' : '招生资料'}`;
+      document.getElementById('cycleHint').textContent = watchMode
+        ? '按往届资料整理可关注的院系和入口。新一届的报名时间、申请条件和考核方式，请查当届公告。'
+        : '标有「已核对时间」的条目可查阅当届官方来源；其余条目保留为查找院系的线索。通知中的时刻按北京时间理解。';
+      const statusFilter = document.getElementById('fStatus');
+      statusFilter.querySelector('[value="open"]').disabled = watchMode;
+      if ((watchMode || archived) && statusFilter.value === 'open') statusFilter.value = '';
+      if (cycleToggle) {
+        cycleToggle.textContent = watchMode ? `← 回到 ${c.published} 届档案` : `查看 ${c.next} 届关注清单 →`;
+        cycleToggle.setAttribute('aria-pressed', String(watchMode));
+      }
+      render();
+    }
+    if (cycleToggle) {
+      cycleToggle.setAttribute('aria-controls', 'noticeList');
+      cycleToggle.addEventListener('click', () => {
+        watchMode = !watchMode;
+        setQuery({watch:watchMode?'1':'',id:''});
+        renderMode();
+      });
+    }
+    window.addEventListener('campchange',renderMode);
+    renderMode();
+    if (target) {showTarget(document.getElementById('notice-'+target)); target=null;}
+  </script>
+</body>
+</html>

@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="材控相关冬季科研活动，查看收录批次的截止时间、申请条件、通知来源和报名入口，记录个人投递进度。">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#2563eb">
+  <meta property="og:title" content="材控冬令营项目清单 · 保研直通车">
+  <meta property="og:description" content="查阅材控冬季科研活动、截止时间、申请条件与资料来源。">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="保研直通车">
+  <title>材控冬令营项目与申请条件 · 保研直通车</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .plan-source-note { margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
+    .plan-contact a { white-space: nowrap; }
+    .plan-thead span { color: var(--text-secondary); }
+    .plan-due-num.is-closed { color: var(--text-secondary); text-decoration: none; }
+    .plan-filter:focus-visible, .plan-state:focus-visible, .plan-tool:focus-visible {
+      outline: 2px solid var(--primary); outline-offset: 3px;
+    }
+  </style>
+  <link rel="stylesheet" href="css/portal.css">
+</head>
+<body data-page="camps">
+
+  <header class="site-header" id="site-header"><noscript><nav class="container fallback"><a href="index.html">首页</a> · <a href="admissions.html">招生信息</a> · <a href="camps.html">冬令营</a> · <a href="database.html">院校</a> · <a href="mentors.html">导师</a> · <a href="guide.html">攻略</a> · <a href="prep.html">面试</a> · <a href="quiz.html">自测</a> · <a href="community.html">经验</a> · <a href="my.html">我的保研</a><p>开启 JavaScript 可使用搜索、筛选和本机记录。</p></nav></noscript></header>
+  <main id="main-content">
+
+  <!-- 页首 -->
+  <section class="section plan-hero">
+    <div class="container">
+      <div class="plan-title">
+        <h1>冬令营项目清单</h1>
+        <span class="plan-sub" id="planChecked"></span>
+      </div>
+      <p class="plan-lead">先看项目是否对口，再核对<b>年级、专业和院校条件</b>。截止时间按北京时间显示，录取效力以当届推免接收办法为准。</p>
+      <div class="plan-stats" id="planStats" aria-label="收录项目状态"></div>
+      <div class="plan-progress" id="planProgress" aria-label="本机投递进度"></div>
+    </div>
+  </section>
+
+  <!-- 工具栏 + 清单 -->
+  <section class="section" style="padding-top: 4px;">
+    <div class="container">
+      <div class="camp-search">
+        <input type="search" class="search-input" id="campQuery" aria-label="搜索冬令营单位、项目、专业或材料" placeholder="搜单位、方向或材料，如 光机所 成绩单" aria-controls="planRows">
+        <span id="campCount" role="status"></span>
+        <button id="campReset" type="button" class="btn btn-ghost btn-sm">重置筛选</button>
+      </div>
+      <div class="plan-toolbar">
+        <div class="plan-filters" id="planFilters" role="group" aria-label="按项目状态筛选"></div>
+        <div class="plan-tools">
+          <button class="plan-tool" id="planOnlyTodo" type="button" aria-pressed="false" aria-controls="planRows">只看当前待办</button>
+          <button class="plan-tool" id="planPrint" type="button">打印 / 存 PDF</button>
+        </div>
+      </div>
+
+      <div class="plan-table">
+        <div class="plan-thead">
+          <span>我的进度</span><span>单位与申请条件</span><span>截止与来源</span>
+        </div>
+        <div id="planRows"></div>
+        <div class="empty-tip" id="planEmpty" hidden>这个筛选下没有项目，换个条件看看。</div>
+      </div>
+      <p class="plan-hint">只写截止日的项目请提前提交，关停时刻以报名平台或主办方答复为准。菜单中的投递进度仅保存在本机浏览器。</p>
+    </div>
+  </section>
+
+  <!-- 材料与节奏 -->
+  <section class="section" style="padding-top: 6px;">
+    <div class="container">
+      <div class="section-head">
+        <h2>报名前备齐通用材料</h2>
+        <span class="desc">按项目公告调整模板、文件命名和提交方式</span>
+      </div>
+      <div class="plan-mats">
+        <div class="plan-mat urgent"><div><b>盖章成绩单与排名证明</b><p>向教务处或学院核对统计学期、排名口径和总人数，留一份清晰的 PDF。</p></div></div>
+        <div class="plan-mat"><div><b>简历与科研材料</b><p>选与项目相关的竞赛、实验或课程设计，写清本人承担的步骤，并配上可核对的成果。</p></div></div>
+        <div class="plan-mat"><div><b>学籍及语言证明</b><p>先备已有的成绩和学籍证明。证件与敏感材料仅按公告要求提交至主办方指定入口。</p></div></div>
+        <div class="plan-mat"><div><b>项目申请表与推荐信</b><p>核对是否需要下载两套表格、在线提交推荐信，或另发盖章材料。</p></div></div>
+      </div>
+
+      <div class="section-head" style="margin-top: 30px;">
+        <h2>投递步骤</h2>
+      </div>
+      <div class="plan-rhythm">
+        <div class="plan-rhy"><span class="pr-win">报名之前</span><p>核对项目对象、专业和时间。遇到「重点高校」或专业口径不明，先向招生联系人说明本科学校和所学专业。</p></div>
+        <div class="plan-rhy"><span class="pr-win">提交材料</span><p>逐条勾对网报、附件上传、邮件发送等步骤。完成后保留系统状态、回执或上传记录。</p></div>
+        <div class="plan-rhy"><span class="pr-win">提交之后</span><p>注意邮件、短信和站内信，按要求确认入营，检查活动日程是否与考试或其他项目冲突。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 不适用 -->
+  <section class="section" style="padding-top: 6px;">
+    <div class="container">
+      <div class="section-head">
+        <h2>往期核查备注</h2>
+        <span class="desc">查新一届时，以主办方更新为准</span>
+      </div>
+      <div class="camp-skip" id="planSkip"></div>
+
+      <details class="src-note" style="margin-top: 22px;">
+        <summary>来源与状态说明</summary>
+        <div class="src-body">
+          <div class="src-row">
+            <span class="src-tag src-ok">通知与入口</span>
+            <p>「官网通知」「官方公众号通知」指收录的公告渠道。官网栏目、常设项目页及第三方转载用于查找信息，请向主办方核对当年批次。</p>
+          </div>
+          <div class="src-row">
+            <span class="src-tag src-warn">申请条件</span>
+            <p>「可按要求申请」表示本次收录条件未列院校层次限制。请继续核对专业、年级及其他要求，能否入营由主办方审核。</p>
+          </div>
+          <div class="src-row">
+            <span class="src-tag src-unk">投递进度</span>
+            <p>「未开始 / 备料中 / 已投出 / 有结果」由你手动更新。记录留在当前浏览器，换设备或清理网站数据后需重新填写。</p>
+          </div>
+          <div class="src-row">
+            <span class="src-tag src-unk">已截止与往年参考</span>
+            <p>已截止的项目仍可查看公告并记录入围结果。标「往年参考」的项目仅供关注机构的后续通知。</p>
+          </div>
+        </div>
+      </details>
+
+      <p class="plan-back">← 回 <a href="my.html#campSection">我的保研 · 冬令营详情</a>（来源核对、发布节奏、三类营判断都在那）</p>
+    </div>
+  </section>
+
+  <section class="container" id="contacts">
+    <div class="section-head"><h2>项目咨询电话与邮箱</h2></div>
+    <p>摘自站内项目资料。点击单位名称核对公告，联系前请确认当前批次和接收单位。</p>
+    <div id="contactDirectory"></div>
+  </section>
+  </main>
+  <footer class="site-footer" id="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/faculty.js"></script>
+  <script src="js/research.js"></script>
+  <script src="js/voices.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+  (function () {
+    const D = window.SITE_DATA || {};
+    const P = D.policy || {};
+    const PLAN = D.campPlan || {};
+    const camps = (P.camps || []).filter(c => c.kind !== 'other');
+
+    /* ---------- 投递状态（本机 localStorage） ---------- */
+    const KEY = 'by_camp_plan';
+    const STATES = [
+      { id: 0, label: '未开始', cls: 'todo',    title: '还没开始准备' },
+      { id: 1, label: '备料中', cls: 'doing',   title: '材料在准备，还没提交' },
+      { id: 2, label: '已投出', cls: 'sent',    title: '已提交报名，等结果' },
+      { id: 3, label: '有结果', cls: 'done',    title: '收到入围 / 未入围通知' }
+    ];
+    const readState = window.campProgress;
+    const writeState = d => Local.write(KEY,d);
+
+    const highEnergyDirectory = 'https://www.ihep.cas.cn/edu/bks/xly/';
+    const highEnergyRepost = 'https://notice.zscampus.com/summer?id=38446';
+    const metalsProgram = 'https://gs.imr.ac.cn/zs/kysj/';
+
+    const groupOf = c => campInfo(c).group;
+    const GROUP_META = {
+      open:   { label: '可按要求申请', cls: 'g-open',  note: '核对专业、年级和其他申请条件' },
+      check:  { label: '投前需确认', cls: 'g-check', note: '向主办方核对适用范围或报名入口' },
+      unknown: { label: '时间待核实', cls: 'g-later', note: '以具体批次通知为准' },
+      later:  { label: '往年参考', cls: 'g-later', note: '可关注后续公告' },
+      closed: { label: '已截止', cls: 'g-closed', note: '可查看通知、记录结果' }
+    };
+    const ORDER = ['open', 'check', 'unknown', 'later', 'closed'];
+
+    /* ---------- 联系方式：从 camps 原文摘，不另存 ---------- */
+    function contactsOf(c) {
+      const m = ((c.fitNote || '') + ' ' + (c.event || '')).match(/0\d{2,3}-\d{7,8}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g);
+      return m ? Array.from(new Set(m)) : [];
+    }
+
+    document.getElementById('contactDirectory').innerHTML = camps.map(c=>{
+      const contacts = contactsOf(c);
+      if (!contacts.length || campInfo(c).uncertain) return '';
+      return '<div><a href="'+campHref(c)+'">'+esc(c.unit)+'</a><span>'+contacts.map(v=>
+        '<a href="'+(v.includes('@')?'mailto:':'tel:')+esc(v)+'">'+esc(v)+'</a>').join(' ')+'</span></div>';
+    }).join('') || '<p>请在各项目的主办方通知中核对联系方式。</p>';
+
+    const planById = new Map((PLAN.items || []).map(i => [i.id || i.unit,i]));
+    /* ---------- 排序：组序 → 截止日 ---------- */
+    const params = new URLSearchParams(location.search);
+    let filter = ORDER.includes(params.get('group')) && !params.has('id') ? params.get('group') : 'all';
+    let onlyTodo = params.get('todo') === '1' && !params.has('id');
+
+    const campQuery = document.getElementById('campQuery');
+    campQuery.value = params.has('id') ? '' : params.get('q') || '';
+    const originalTitle = document.title;
+    campQuery.addEventListener('input', e => {
+      if (e.isComposing) return;
+      syncTodo();
+      render();
+    });
+    document.getElementById('campReset').addEventListener('click', () => {
+      campQuery.value = '';
+      filter = 'all';
+      onlyTodo = false;
+      syncTodo();
+      renderFilters();
+      render();
+      campQuery.focus();
+    });
+    function dueKey(c) {
+      const d = (c.due || '').slice(0, 10);
+      if (d) return d;
+      return '9'; // 待发布排最后
+    }
+
+    /* ---------- 渲染列表 ---------- */
+    function render() {
+      const st = readState();
+      const box = document.getElementById('planRows');
+      const key = campQuery.value.trim();
+      let rows = key ? camps.filter(c => {
+        const plan = planById.get(c.id || c.unit);
+        return matchesMentorQuery(key,campText(c,plan?.docs?.list));
+      }) : camps.slice();
+
+      if (filter !== 'all') rows = rows.filter(c => groupOf(c) === filter);
+      if (onlyTodo) rows = rows.filter(c => campInfo(c).live && (st[campKey(c)] || 0) < 2);
+
+      document.getElementById('campCount').textContent = '匹配 ' + rows.length + ' / ' + camps.length + ' 个项目';
+      rows.sort((a, b) => {
+        const ga = ORDER.indexOf(groupOf(a)), gb = ORDER.indexOf(groupOf(b));
+        if (ga !== gb) return ga - gb;
+        return dueKey(a).localeCompare(dueKey(b));
+      });
+
+      if (!rows.length) {
+        box.innerHTML = '';
+        document.getElementById('planEmpty').hidden = false;
+        return;
+      }
+      document.getElementById('planEmpty').hidden = true;
+
+      let html = '', lastGroup = '';
+      rows.forEach(c => {
+        const g = groupOf(c);
+        if (g !== lastGroup) {
+          const meta = GROUP_META[g];
+          html += `<div class="plan-group ${meta.cls}"><b>${meta.label}</b><span>${meta.note}</span></div>`;
+          lastGroup = g;
+        }
+        html += rowHTML(c, g, st[campKey(c)] || 0);
+      });
+      box.innerHTML = html;
+    }
+
+    /* ---------- 报名材料清单：读 campPlan.items[].docs ---------- */
+    const DOC_SRC = {
+      orig:   { label: '通知原文列明',        cls: 'badge-green' },
+      relay:  { label: '报名通道要求 · 转述', cls: 'badge-orange' },
+      system: { label: '以报名系统为准',      cls: 'badge-gray' },
+      past:   { label: '往年要求',            cls: 'badge-gray' }
+    };
+    function docsHTML(plan, show) {
+      const d = plan.docs;
+      if (!show || !d || !DOC_SRC[d.src]) return '';
+      const meta = DOC_SRC[d.src];
+      const items = (d.list || []).map(x => `<li>${window.richText(x)}</li>`).join('');
+      return `
+          <div class="plan-docs${items ? '' : ' plan-docs-empty'}">
+            <div class="pd-head"><span class="pd-title">报名材料</span><span class="badge ${meta.cls}">${meta.label}</span></div>
+            ${items ? `<ol class="pd-list">${items}</ol>` : ''}
+            ${d.note ? `<p class="pd-note">${window.richText(d.note)}</p>` : ''}
+          </div>`;
+    }
+
+    function rowHTML(c, g, stateId) {
+      const s = STATES[stateId] || STATES[0];
+      const plan = planById.get(c.id || c.unit) || {};
+      const st = c.due ? window.deadlineStatus(c.due, c.deadline) : null;
+      const closed = g === 'closed';
+      const later = g === 'later';
+      const live = g === 'open' || g === 'check';
+      const contacts = live ? contactsOf(c) : [];
+
+      const badges = [
+        `<span class="badge ${live ? 'badge-blue' : 'badge-gray'}">${window.esc(GROUP_META[g].label)}</span>`,
+        live && c.fit === '待确认' ? '<span class="badge badge-orange">限校措辞待确认</span>' : '',
+        live && c.url === highEnergyDirectory ? '<span class="badge badge-orange">原通知暂不可查</span>' : ''
+      ].join('');
+
+      const dueBlock = later
+        ? `<span class="plan-due-none">${window.esc(String(c.deadline || '以原通知为准').replace(/^去年\s*/, ''))}</span>`
+        : `<span class="plan-due-num ${closed ? 'is-closed' : ''}">${window.esc(c.deadline || '待核实')}</span>
+           ${st && live && !campInfo(c).uncertain ? `<span class="badge ${st.cls}">${st.text}</span>` : ''}`;
+
+      const linkMain = campInfo(c).apply
+        ? `<a class="${g === 'check' ? 'plan-src' : 'plan-go'}" href="${window.esc(c.applyUrl)}" target="_blank" rel="noopener">${window.esc(c.applyText || '报名入口')}</a>`
+        : '';
+      const linkSrc = /^https?:\/\//i.test(c.url || '')
+        ? `<a class="plan-src" href="${window.esc(c.url)}" target="_blank" rel="noopener">${window.esc(window.campNoticeSource(c))} ↗</a>`
+        : '';
+      const linkRepost = c.url === highEnergyDirectory
+        ? `<a class="plan-src" href="${highEnergyRepost}" target="_blank" rel="noopener">第三方转载 ↗</a>` : '';
+      let sourceNote = '';
+      if (c.url === highEnergyDirectory) {
+        sourceNote = '原始公告详情暂不可查，截止日来自转载。上传材料前，请确认国科大系统有该批次或联系高能所。';
+      } else if (c.url === metalsProgram) {
+        sourceNote = '当期报名条件与截止日请查「中国科学院金属研究所研究生部」公众号。';
+      } else if (/^https?:\/\/mp\.weixin\.qq\.com\//i.test(c.url || '')) {
+        sourceNote = '若链接无法打开，可在微信中搜索主办方官方公众号和项目名称。';
+      }
+      const tip = c.url === highEnergyDirectory
+        ? '转载列出两步：在国科大系统完成网上填报，再上传申请材料。请向主办方核对具体要求。'
+        : plan.tip;
+
+      return `
+      <div class="plan-row ${g}" data-unit="${window.esc(campKey(c))}">
+        <button class="plan-state ${s.cls}" type="button" data-act="cycle" aria-label="${window.esc(c.unit)}，${s.label}，切换投递进度" title="点击切换：${STATES.map(x => x.label).join(' → ')}">
+          <span class="ps-dot" aria-hidden="true"></span><span class="ps-label">${s.label}</span>
+        </button>
+        <div class="plan-main">
+          <div class="plan-head">
+            <h3><a href="${campHref(c)}">${window.esc(c.unit)}</a></h3>
+            <div class="badges">${badges}</div>
+          </div>
+          <p class="plan-name">${window.esc(c.name)}</p>
+          <p class="plan-target">${later ? '往年对象 ' : ''}${window.richText(c.target || '')}</p>
+          ${live && tip ? `<p class="plan-tip">${window.richText(tip)}</p>` : ''}
+          ${live && plan.extra && plan.extra !== '—' ? `<p class="plan-extra">材料与入口 · ${window.richText(plan.extra)}</p>` : ''}
+          ${sourceNote ? `<p class="plan-source-note">${window.esc(sourceNote)}</p>` : ''}
+          ${docsHTML(plan, live || later)}
+          ${c.fitNote && !campInfo(c).uncertain ? `<details class="project-detail"><summary>查看项目说明</summary><p>${richText(c.fitNote)}</p></details>` : ''}
+          ${contacts.length ? `<p class="plan-contact">${contacts.map(x => `<a href="${x.includes('@') ? 'mailto' : 'tel'}:${window.esc(x)}">${window.esc(x)}</a>`).join(' · ')}</p>` : ''}
+        </div>
+        <div class="plan-side">
+          <div class="plan-due">
+            <span class="plan-lbl">${later ? '往年' : campInfo(c).uncertain ? '参考日期 · 待核实' : '截止'}</span>
+            ${dueBlock}
+          </div>
+          <div class="plan-links">${linkSrc}${linkRepost}${linkMain}</div>
+
+          <div class="plan-event">${window.esc((c.event || '').replace(/<[^>]+>/g, ''))}</div>
+        </div>
+      </div>`;
+    }
+
+    /* ---------- 统计与进度 ---------- */
+    function renderStats() {
+      const st = readState();
+      const cnt = { open: 0, check: 0, unknown: 0, later: 0, closed: 0 };
+      camps.forEach(c => cnt[groupOf(c)]++);
+
+      document.getElementById('planStats').innerHTML = `
+        <span class="plan-chip live"><b>${cnt.open + cnt.check}</b> 个记录未到截止日</span>
+        <span class="plan-chip ok"><b>${cnt.open}</b> 个可按要求申请</span>
+        <span class="plan-chip warn"><b>${cnt.check}</b> 个投前需确认</span>
+        ${cnt.unknown ? `<span class="plan-chip quiet"><b>${cnt.unknown}</b> 个时间待核实</span>` : ''}
+        <span class="plan-chip quiet"><b>${cnt.later}</b> 个往年参考</span>
+        <span class="plan-chip quiet"><b>${cnt.closed}</b> 个已截止</span>`;
+
+      const live = camps.filter(c => ['open', 'check'].includes(groupOf(c)));
+      const sent = live.filter(c => (st[campKey(c)] || 0) >= 2).length;
+      const doing = live.filter(c => (st[campKey(c)] || 0) === 1).length;
+      const pct = live.length ? Math.round(sent / live.length * 100) : 0;
+      document.getElementById('planProgress').innerHTML = `
+        <div class="pp-bar" role="progressbar" aria-label="未截止项目提交比例" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
+        <span class="pp-text">未截止 <b>${live.length}</b> 个 · 已投出 <b>${sent}</b> 个 · 备料中 <b>${doing}</b> 个</span>
+        ${Object.values(st).some(Boolean) ? '<button class="pp-reset" id="planReset" type="button">清空进度</button>' : ''}`;
+      const reset = document.getElementById('planReset');
+      if (reset) reset.addEventListener('click', () => {
+        if (confirm('清空本机的投递进度记录？')) { writeState({}); render(); renderStats(); }
+      });
+
+      const checked = P.campCheckedAt;
+      document.getElementById('planChecked').textContent = checked
+        ? `最近一次资料核对 ${checked} · 收录 ${camps.length} 个项目`
+        : `共 ${camps.length} 个项目`;
+    }
+
+    /* ---------- 筛选按钮 ---------- */
+    function renderFilters() {
+      const opts = ['all', ...ORDER.filter(k => k !== 'unknown' || camps.some(c => groupOf(c) === k))];
+      document.getElementById('planFilters').innerHTML = opts.map(k =>
+        `<button class="plan-filter${filter === k ? ' on' : ''}" type="button" data-f="${k}" aria-pressed="${filter === k}" aria-controls="planRows">${k === 'all' ? '全部' : GROUP_META[k].label}</button>`
+      ).join('');
+    }
+
+    function renderStatic() {
+      const skip = P.campSkip || [];
+      document.getElementById('planSkip').innerHTML = skip.length ? `
+        <div class="skip-head">收录 <strong>${skip.length} 家</strong> 的活动安排或适用条件</div>
+        ${skip.map(s => `<div class="skip-row"><span class="skip-unit">${window.esc(s.unit)}</span><span class="skip-reason">${window.richText(s.reason || '')}</span></div>`).join('')}`
+        : '';
+    }
+
+    /* ---------- 事件 ---------- */
+    document.getElementById('planFilters').addEventListener('click', e => {
+      const b = e.target.closest('.plan-filter');
+      if (!b) return;
+      filter = b.dataset.f;
+      if (!['all','open','check'].includes(filter)) onlyTodo = false;
+      syncTodo();
+      document.querySelectorAll('.plan-filter').forEach(option => {
+        option.classList.toggle('on', option === b);
+        option.setAttribute('aria-pressed', String(option === b));
+      });
+      render();
+    });
+
+    function syncTodo(initial=false) {
+      const button = document.getElementById('planOnlyTodo');
+      button.classList.toggle('on',onlyTodo);
+      button.setAttribute('aria-pressed',String(onlyTodo));
+      if (!initial) document.title = originalTitle;
+      if (!initial) setQuery({q:campQuery.value.trim(),group:filter==='all'?'':filter,todo:onlyTodo?'1':'',id:''});
+    }
+    document.getElementById('planOnlyTodo').addEventListener('click', function () {
+      onlyTodo = !onlyTodo;
+      if (onlyTodo && !['all','open','check'].includes(filter)) {filter='all'; renderFilters();}
+      syncTodo();
+      render();
+    });
+
+    document.getElementById('planPrint').addEventListener('click', () => window.print());
+
+    document.getElementById('planRows').addEventListener('click', e => {
+      const btn = e.target.closest('[data-act="cycle"]');
+      if (!btn) return;
+      const row = btn.closest('.plan-row');
+      const unit = row.dataset.unit;
+      const st = readState();
+      const next = ((st[unit] || 0) + 1) % STATES.length;
+      st[unit] = next;
+      if (!writeState(st)) return;
+      if (onlyTodo && next >= 2) render();
+      else {
+        const c = camps.find(c=>campKey(c)===unit);
+        const detail = row.querySelector('details')?.open;
+        const template = document.createElement('template');
+        template.innerHTML = rowHTML(c,groupOf(c),next);
+        const updated = template.content.firstElementChild;
+        if (detail && updated.querySelector('details')) updated.querySelector('details').open = true;
+        if (row.classList.contains('target-record')) updated.classList.add('target-record');
+        row.replaceWith(updated);
+      }
+      renderStats();
+      const nextRow = Array.from(document.querySelectorAll('.plan-row')).find(x => x.dataset.unit === unit);
+      (nextRow?.querySelector('.plan-state') || document.getElementById('planOnlyTodo')).focus({ preventScroll: true });
+    });
+
+    syncTodo(true);
+    renderFilters();
+    renderStats();
+    renderStatic();
+    render();
+    if (params.has('id')) {
+      const id = params.get('id');
+      const target = [...document.querySelectorAll('.plan-row')].find(row=>row.dataset.unit===id);
+      showTarget(target);
+      if (target) document.title = target.querySelector('h3').textContent + ' · 冬令营 · 保研直通车';
+    }
+    function refresh() { render(); renderStats(); }
+    window.addEventListener('pageshow',e => {if (e.persisted) refresh();});
+    window.addEventListener('campchange',refresh);
+    window.addEventListener('storage',e=>{if (e.key===KEY) refresh();});
+  })();
+  </script>
+</body>
+</html>

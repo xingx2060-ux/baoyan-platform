@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="按学校、院系、方向、年份和论文检索材料及相关领域导师，查阅官网与公开邮箱，记录联系进度并起草推免咨询邮件。">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#2563eb">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="导师库、研究论文与套磁 · 保研直通车">
+  <meta property="og:description" content="按学校、院系、方向、年份和论文检索材料及相关领域导师，查阅官网与公开邮箱，记录联系进度并起草推免咨询邮件。">
+  <meta property="og:site_name" content="保研直通车">
+  <title>导师库、研究论文与套磁 · 保研直通车</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/portal.css">
+</head>
+<body data-page="mentors">
+
+  <header class="site-header" id="site-header"><noscript><nav class="container fallback"><a href="index.html">首页</a> · <a href="admissions.html">招生信息</a> · <a href="camps.html">冬令营</a> · <a href="database.html">院校</a> · <a href="mentors.html">导师</a> · <a href="guide.html">攻略</a> · <a href="prep.html">面试</a> · <a href="quiz.html">自测</a> · <a href="community.html">经验</a> · <a href="my.html">我的保研</a><p>开启 JavaScript 可使用搜索、筛选和本机记录。</p></nav></noscript></header>
+  <main id="main-content">
+    <section class="page-hero">
+      <div class="container">
+        <h1>导师库与研究论文</h1>
+        <p>按院系找导师，跨校查方向和论文。收录以材料及相关领域为主，推免名额请向院系确认。</p>
+        <nav class="mentor-jumps" aria-label="导师页导航">
+          <a href="#mentorLib">查导师</a><a href="mentors.html?paper=1#mentorLib">查论文</a><a href="mentors.html?voices=all#mentorLib">学生评价</a><a href="#myContacts">我的清单 <span id="savedTotal">0</span></a>
+          <a href="#generator">写套磁信</a><a href="#groupLib">查团队</a>
+          <a href="#reading">阅读指南</a><a href="#contactPlan">联系时间表</a>
+        </nav>
+      </div>
+    </section>
+    <div class="container mentor-content">
+      <section id="mentorLib" class="mentor-section">
+        <div class="section-head">
+          <h2>导师检索 <span class="m-lib-count" id="mLibTotal"></span></h2>
+          <span class="desc" id="reviewSummary"></span>
+        </div>
+        <div class="filter-bar faculty-filters">
+          <input type="text" id="mKey" aria-label="搜索姓名、院系、研究方向、论文、期刊或 DOI" placeholder="搜姓名、院系、方向、论文或 DOI" enterkeyhint="search">
+          <select id="mSchool" aria-label="院校或研究所"><option value="">全部院校及研究所</option></select>
+          <select id="mUnit" aria-label="学院或研究机构"><option value="">全部院系及机构</option></select>
+          <select id="mDir" aria-label="研究方向"><option value="">全部方向</option></select>
+          <select id="mYear" aria-label="论文发表年份">
+            <option value="">不限论文</option><option value="1">已收录论文</option>
+          </select>
+          <select id="mState" aria-label="资料范围">
+            <option value="">全部资料</option><option value="expanded">本次新增</option><option value="reviewed">已核对档案</option>
+            <option value="saved">已加入清单</option>
+          </select>
+          <button class="btn btn-ghost btn-sm" type="button" id="mClear">重置</button>
+        </div>
+        <div class="research-quick" aria-label="快捷检索">
+          <span>试试组合搜索</span>
+          <button type="button">浙工大 氢脆</button><button type="button">深大 电池</button><button type="button">应化所 高分子</button><button type="button">增材制造</button><button type="button">复旦大学 化学系</button>
+        </div>
+        <div id="mApplied" class="mentor-applied" aria-label="已选条件" role="group" hidden></div>
+        <div class="mentor-summary">
+          <span id="mCount" role="status"></span>
+          <label class="mentor-email"><input id="mEmail" type="checkbox">有公开邮箱</label>
+          <select id="mVoices" aria-label="按学生评价筛选">
+            <option value="">不限学生评价</option><option value="all">有学生评价</option><option value="named">仅看具名评价</option>
+          </select>
+          <select id="mOrder" aria-label="导师排序">
+            <option value="">综合排序</option><option value="year">论文年份优先</option><option value="school">院校名称排序</option>
+          </select>
+          <a href="#myContacts">联系清单 ↓</a>
+        </div>
+        <p id="voiceScope" class="voice-scope" hidden></p>
+        <div class="grid grid-2" id="mentorGrid"></div>
+        <div class="empty-tip" id="mEmpty" hidden>没有符合全部条件的导师。可移除一个筛选条件，或使用更短的关键词。</div>
+        <div class="mentor-pager" id="mentorPager" hidden>
+          <button type="button" id="mPrev" class="btn btn-ghost btn-sm">上一页</button>
+          <select id="pageNumber" aria-label="跳转到指定页"></select>
+          <button type="button" id="mNext" class="btn btn-ghost btn-sm">下一页</button>
+        </div>
+      </section>
+      <section id="myContacts" class="mentor-section">
+        <div class="section-head"><h2>我的套磁清单</h2><span class="desc">导师和团队可分别记录进度，保存在当前浏览器。</span></div>
+        <div id="saveStatus" role="status"></div>
+        <div class="notice-list" id="magnetList"></div>
+      </section>
+      <section id="generator" class="mentor-section">
+        <div class="section-head"><h2>套磁信生成器</h2><span class="desc">填写真实经历，复制前核对称呼、方向和署名。</span></div>
+        <div class="generator-layout">
+          <div class="card gen-form">
+            <div class="gen-field"><label for="genTpl">选择模板</label>
+              <select id="genTpl"></select><small id="genScenario"></small>
+            </div>
+            <div id="genRecipient" class="mentor-recipient" hidden></div>
+            <div class="gen-pair">
+              <div class="gen-field"><label for="genProf">导师姓氏或姓名</label><input type="text" id="genProf" aria-label="如 王" placeholder="如 王"></div>
+              <div class="gen-field"><label for="genSchool">目标单位</label><input type="text" id="genSchool" aria-label="学校或研究所" placeholder="学校或研究所"></div>
+            </div>
+            <div class="gen-field"><label for="genPlatform">感兴趣的研究方向</label><input type="text" id="genPlatform" aria-label="如 轻合金精密成形" placeholder="如 轻合金精密成形"></div>
+            <div class="gen-pair">
+              <div class="gen-field"><label for="genName">你的姓名</label><input type="text" id="genName"></div>
+              <div class="gen-field"><label for="genFrom">本科院校</label><input type="text" id="genFrom"></div>
+            </div>
+            <div class="gen-pair">
+              <div class="gen-field"><label for="genRank">专业排名（选填）</label><input type="text" id="genRank" aria-label="如 3/86" placeholder="如 3/86"></div>
+              <div class="gen-field"><label for="genYear">入学年份</label><input type="text" id="genYear" inputmode="numeric" maxlength="4" value="2028"></div>
+            </div>
+            <div class="gen-field"><label for="genMatch">个人经历与研究方向的联系</label><textarea id="genMatch" rows="4" placeholder="写成完整的一小段，说明你做过什么、发现了什么，以及想继续研究的问题。"></textarea></div>
+            <div class="gen-field"><label for="genMajor">本科专业</label><input id="genMajor" type="text" placeholder="如材料成型及控制工程"></div>
+            <button class="btn btn-primary" id="genBtn" type="button">生成套磁信</button>
+          </div>
+          <div class="card gen-output-card">
+            <div class="gen-output-head">
+              <h3>邮件草稿</h3>
+              <button class="btn btn-ghost btn-sm" id="copyBtn" type="button" disabled>复制草稿</button>
+            </div>
+            <div class="gen-output" id="genOutput" role="status">从导师卡片带入信息，或在表单中填写。</div>
+            <p class="mentor-note">请在发送前自行核对收件人。附件按对方要求准备，沿用旧草稿时尤其要核对导师和学校。</p>
+          </div>
+        </div>
+      </section>
+      <section class="mentor-section" id="groupLib">
+        <div class="section-head"><h2>课题组与方向导航</h2><span class="desc">对照研究主题和方法，找到相应院校的导师。</span></div>
+        <div class="filter-bar">
+          <select id="fDir" aria-label="团队方向"><option value="">全部方向</option></select>
+          <input type="text" id="fKey" aria-label="团队关键词" placeholder="学校、平台或关键词">
+          <button class="btn btn-ghost btn-sm" id="fReset" type="button">重置</button>
+          <span class="count" id="fCount" role="status"></span>
+        </div>
+        <div class="grid grid-2" id="groupGrid"></div>
+        <div class="empty-tip" id="emptyTip" hidden>没有匹配的方向，请试试其他关键词。</div>
+        <div class="mentor-pager"><button class="btn btn-ghost btn-sm" id="showGroups" type="button">展开全部方向</button></div>
+      </section>
+      <section id="reading" class="mentor-section">
+        <div class="section-head"><h2>导师文献怎么读</h2><span class="desc">勾选进度会保存在本机。</span></div>
+        <div class="grid grid-2">
+          <div class="card">
+            <h3>先确定作者和课题</h3>
+            <div class="lit-recipe"><b>官网资料</b><p>从教师主页找代表作和近期项目，记下英文署名、单位与课题关键词。同名作者要用单位和合作者核对。</p></div>
+            <div class="lit-recipe"><b>论文检索</b><p>在<a href="https://www.cnki.net/" target="_blank" rel="noopener">中国知网</a>或 <a href="https://scholar.google.com/" target="_blank" rel="noopener">Google Scholar</a> 组合检索作者、机构和主题，优先阅读与申请方向直接相关的近期工作。</p></div>
+            <div class="lit-recipe"><b>以板料回弹为例</b><p>记录材料牌号、板厚、加载条件与实测回弹角。查清作者如何验证模型，再考虑换一种板厚是否仍适用。</p></div>
+          </div>
+          <div class="card check-card">
+            <h3>读完一篇论文，记下四件事</h3>
+            <label class="check-item"><input type="checkbox" data-lit="l1"><span>读摘要和结论，用一句话说明研究对象与主要发现。</span></label>
+            <label class="check-item"><input type="checkbox" data-lit="l2"><span>读引言，找出以往方法的局限和论文要解决的问题。</span></label>
+            <label class="check-item"><input type="checkbox" data-lit="l3"><span>看一张关键图，记下变量、对照、测试方法与适用条件。</span></label>
+            <label class="check-item"><input type="checkbox" data-lit="l4"><span>写下一项与自己经历的联系，以及论文尚未回答的问题。</span></label>
+          </div>
+        </div>
+      </section>
+      <section class="mentor-section" id="mailSection">
+        <div class="section-head"><h2>发信与回复清单</h2></div>
+        <div class="grid grid-2">
+          <div class="card"><h3>发送前核对</h3><ol class="mail-list" id="mailMust"></ol></div>
+          <div class="card"><h3>可以补充的信息</h3><ul class="mail-list" id="mailPlus"></ul></div>
+          <div class="card"><h3>容易出错的地方</h3><ul class="mail-list danger" id="mailAvoid"></ul></div>
+          <div class="card"><h3>收到回复后怎么跟进</h3><ul class="mail-list reply" id="mailReply"></ul></div>
+        </div>
+      </section>
+      <section id="contactPlan" class="mentor-section">
+        <div class="section-head"><h2>联系时间表</h2><span class="desc">按大三上学期至大四上学期规划，报名日期以当届通知为准。</span></div>
+        <div class="contact-timeline" id="contactTimeline"></div>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer" id="site-footer"></footer>
+  <script src="js/data.js"></script>
+  <script src="js/faculty.js"></script>
+  <script src="js/research.js"></script>
+  <script src="js/voices.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/mentors.js"></script>
+</body>
+</html>

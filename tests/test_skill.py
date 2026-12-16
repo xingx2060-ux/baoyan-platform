@@ -1,0 +1,67 @@
+"""Run with python -m unittest discover -s tests, or pass BAOYAN_SKILL to test an installed copy."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+SKILL = Path(os.getenv("BAOYAN_SKILL", ROOT / "skills" / "baoyan-advisor"))
+SCRIPT = SKILL / "scripts" / "search.py"
+
+
+def run(*args):
+    output = subprocess.check_output([sys.executable, str(SCRIPT), *args], cwd=ROOT)
+    return json.loads(output.decode("utf-8"))
+
+
+class Advisor(unittest.TestCase):
+    def test_structure(self):
+        for f in ("SKILL.md", "agents/openai.yaml", "assets/application-plan.md", "references/evidence.md"):
+            self.assertTrue((SKILL / f).is_file(), f)
+        totals = run("check")
+        self.assertGreaterEqual(totals["有核对日期"], 869)
+        self.assertGreaterEqual(totals["论文去重"], 148)
+        self.assertGreaterEqual(totals["学生反馈线索"], 16)
+
+    def test_filters(self):
+        items = run("mentors", "--school", "清华大学", "--unit", "材料", "--topic", "光学")["items"]
+        self.assertTrue(items)
+        self.assertTrue(all(m["school"] == "清华大学" and "材料" in m["unit"] for m in items))
+        self.assertEqual(run("mentors", "--name", "未收录的姓名XYZ")["total"], 0)
+
+    def test_papers(self):
+        items = run("mentors", "--topic", "焊接", "--since", "2023")["items"]
+        self.assertTrue(items)
+        self.assertTrue(all(m["papers"] and min(p["year"] for p in m["papers"]) >= 2023 for m in items))
+
+    def test_history(self):
+        self.assertEqual(run("mentors", "--name", "王华明", "--school", "北京航空航天大学")["total"], 0)
+        item = run("mentors", "--name", "王华明", "--include-history", "--reviews", "all")["items"][0]
+        self.assertEqual(item["status"], "历史")
+        self.assertTrue(item["voices"])
+
+    def test_named(self):
+        items = run("mentors", "--reviews", "named", "--include-history", "--limit", "100")["items"]
+        self.assertTrue(items)
+        for m in items:
+            self.assertTrue(m["voices"])
+            for v in m["voices"]:
+                self.assertTrue(v["named"])
+                self.assertNotIn("student", v)
+            self.assertNotIn("email", m)
+
+    def test_winter(self):
+        items = run("notices", "--type", "冬令营", "--from-date", "2027-01-03")["items"]
+        self.assertEqual(items[0]["deadline"], "2027-01-03")
+        self.assertTrue(all(n["type"] == "冬令营" and n["deadline"] >= "2027-01-03" for n in items))
+
+    def test_invalid_input(self):
+        for args in (["notices", "--from-date", "2026-02-30"], ["mentors", "--limit", "0"]):
+            result = subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True)
+            self.assertEqual(result.returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

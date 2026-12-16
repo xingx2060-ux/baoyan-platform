@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="has-toc">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="我的保研个人中心：关键节点倒计时、申请材料准备清单、收藏的通知与院校，全部数据保存在本地浏览器。">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#2563eb">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="我的保研 · 保研直通车">
+  <meta property="og:description" content="我的保研个人中心：关键节点倒计时、申请材料准备清单、收藏的通知与院校，全部数据保存在本地浏览器。">
+  <meta property="og:site_name" content="保研直通车">
+  <meta name="robots" content="noindex,nofollow">
+  <title>我的保研 · 保研直通车</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/portal.css">
+</head>
+<body data-page="my">
+
+  <header class="site-header" id="site-header"><noscript><nav class="container fallback"><a href="index.html">首页</a> · <a href="admissions.html">招生信息</a> · <a href="camps.html">冬令营</a> · <a href="database.html">院校</a> · <a href="mentors.html">导师</a> · <a href="guide.html">攻略</a> · <a href="prep.html">面试</a> · <a href="quiz.html">自测</a> · <a href="community.html">经验</a> · <a href="my.html">我的保研</a><p>开启 JavaScript 可使用搜索、筛选和本机记录。</p></nav></noscript></header>
+  <main id="main-content">
+
+  <section class="page-hero hero-my">
+    <div class="container hero-my-inner">
+      <div>
+        <h1>我的保研</h1>
+        <p>在这台设备上管理收藏、投递进度和申请材料。换设备前请先导出备份。</p>
+      </div>
+      <div class="hero-chips" id="heroChips" aria-label="我的档案速览"></div>
+    </div>
+    <details class="container personal-settings" id="profileSettings">
+      <summary>我的档案 · 选填</summary>
+      <form id="profileForm" class="card">
+        <p>保存后可带入套磁信。站内资料以材控专业为主，档案不会改变公告原文或计分规则。</p>
+        <div class="form-row-2">
+          <label class="gen-field">本科院校<input name="school" type="text" maxlength="60"></label>
+          <label class="gen-field">本科毕业年份<input name="year" type="number" min="2000" max="2100"></label>
+          <label class="gen-field">所学专业<input name="major" type="text" maxlength="60"></label>
+          <label class="gen-field">意向方向<input name="direction" type="text" maxlength="120"></label>
+        </div>
+        <button class="btn btn-primary btn-sm">保存档案</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="clearProfile">清除档案</button>
+        <span role="status" id="profileStatus"></span>
+      </form>
+    </details>
+  </section>
+
+  <!-- 板块切换：点一个只显示对应内容，不再长页滚动 -->
+  <nav class="toc-bar" aria-label="板块切换">
+    <div class="toc-inner" id="myTabs" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="countdown" role="tab" aria-selected="true">概览</button>
+      <button type="button" class="tab-btn" data-tab="volunteer" role="tab" aria-selected="false">志愿</button>
+      <button type="button" class="tab-btn" data-tab="check" role="tab" aria-selected="false">材料</button>
+      <button type="button" class="tab-btn" data-tab="score" role="tab" aria-selected="false">计分器</button>
+      <button type="button" class="tab-btn" data-tab="winter" role="tab" aria-selected="false">冬令营</button>
+      <button type="button" class="tab-btn" data-tab="summer" role="tab" aria-selected="false">夏令营</button>
+      <button type="button" class="tab-btn" data-tab="policy" role="tab" aria-selected="false">政策</button>
+      <button type="button" class="tab-btn" data-tab="roadmap" role="tab" aria-selected="false">路线图</button>
+      <button type="button" class="tab-btn" data-tab="priority" role="tab" aria-selected="false">待办建议</button>
+      <button type="button" class="tab-btn" data-tab="comp" role="tab" aria-selected="false">竞赛</button>
+      <button type="button" class="tab-btn" data-tab="unicheck" role="tab" aria-selected="false">高校核查</button>
+      <button type="button" class="tab-btn" data-tab="backup" role="tab" aria-selected="false">备份</button>
+    </div>
+  </nav>
+
+<section class="section" style="padding-top: 10px;">
+    <div class="container">
+
+      <div class="tab-pane" data-pane="countdown" role="tabpanel" hidden>
+      <div id="secCountdown" class="section-head"><h2>我的投递</h2><a href="camps.html" class="more">管理冬令营进度 →</a></div>
+      <div id="applicationOverview" class="card"></div>
+      <div class="camp-board" id="campBoard"></div>
+      <!-- 每日核查状态 + 每日一刷：打开本页第一眼先看这里 -->
+      <div class="daily-strip" id="dailyStrip"></div>
+
+      <!-- 倒计时 -->
+      <div class="section-head">
+        <h2>关键节点倒计时</h2>
+        <span class="desc">区分官方截止日期与个人准备节点</span>
+      </div>
+      <div class="grid grid-3" id="countdownGrid"></div>
+      <div class="cycle-hint" id="pastMilestone" style="display:none;"></div>
+      </div>
+
+      <div class="tab-pane" data-pane="priority" role="tabpanel" hidden>
+      <div id="prioritySection" style="display: none;">
+        <div class="section-head" style="margin-top: 34px;">
+          <h2>现在就按这个顺序做</h2>
+          <span class="desc">根据所在院系的时间安排调整顺序</span>
+        </div>
+        <div class="prio-list" id="priorityList"></div>
+      </div>
+      </div>
+
+      <div class="tab-pane" data-pane="roadmap" role="tabpanel" hidden>
+      <div id="roadmapSection" style="display: none;">
+        <div class="section-head" style="margin-top: 44px;">
+          <h2>申请路线图</h2>
+          <span class="desc">2028 届参考安排，以当届通知为准</span>
+        </div>
+        <div class="card" style="box-shadow: var(--shadow);">
+          <div class="timeline" id="roadmapBody"></div>
+        </div>
+      </div>
+      </div>
+
+      <div class="tab-pane" data-pane="policy" role="tabpanel" hidden>
+      <div id="policySection">
+        <div class="section-head" style="margin-top: 44px;">
+          <h2>2028 届推免安排与来源</h2>
+          <span class="desc">按已公布的高校通知整理</span>
+        </div>
+        <div class="policy-panel" id="policyChanges"></div>
+
+        <div class="section-head" style="margin-top: 34px;">
+          <h2>新旧时间线对照</h2>
+          <span class="desc">左边是你学长学姐的节奏，右边是你要走的节奏</span>
+        </div>
+        <div class="card policy-table-wrap" style="padding: 0;">
+          <table class="policy-table">
+            <thead><tr><th>环节</th><th>2027 届历史安排</th><th>2028 届公开安排</th></tr></thead>
+            <tbody id="policyTimeline"></tbody>
+          </table>
+        </div>
+      </div><!-- /policySection (新政部分) -->
+      </div>
+
+      <section class="camp-permanent tab-pane" id="winterBlock" data-pane="winter" role="tabpanel" hidden>
+        <div class="section-head" id="campSection" style="margin-top: 12px;">
+          <h2>冬令营（寒假批次）</h2>
+          <div class="camp-head-side">
+            <span class="desc">按项目核对年级、专业、校别与报名方式</span>
+            <a class="camp-plan-link" href="camps.html">打开项目清单（勾选投递进度）→</a>
+          </div>
+        </div>
+        <div class="camp-brief" id="campBrief"></div>
+        <div class="camp-list" id="campList"></div>
+        <div class="camp-skip" id="campSkip"></div>
+        <details class="src-note">
+          <summary>冬令营信息来源</summary>
+          <div class="src-body">
+            <p>「官网通知」指院校或研究所公开页面。部分批次只在官方公众号发布。若本站仅收录常设项目页、机构栏目或往年参考，投递前请再找当届原文或联系招生办。</p>
+            <p><a href="https://siom.cas.cn/rcjy/zsxx/sszs/202612/t20261208_8322684.html" target="_blank" rel="noopener">上海光机所当届公告</a>列明 1 月 3 日截止，须填写表单并邮件提交 PDF。<a href="https://hf.cas.cn/sbpy/yjsc/zs/zs_zsxc/zsxc_dxsxly/202612/t20261207_8322338.html" target="_blank" rel="noopener">科学岛分院当届公告</a>列明 1 月 11 日截止，面向相关专业 2024 级本科生。</p>
+          </div>
+        </details>
+
+        <!-- 发布节奏：什么时候该刷官网 -->
+        <div class="section-head" style="margin-top: 34px;">
+          <h2>往年公告发布节奏</h2>
+          <span class="desc">去年真实放榜日期 + 今年预计窗口 · 按学科排，是参考不是承诺</span>
+        </div>
+        <div class="camp-rhythm" id="campRhythm"></div>
+
+        <!-- 三类冬令营：判断值不值得投 -->
+        <div class="section-head" style="margin-top: 34px;">
+          <h2>投之前先分清三类</h2>
+          <span class="desc">核实活动性质与当届正式接收规则</span>
+        </div>
+        <div class="camp-types" id="campTypes"></div>
+
+        <!-- 同期开放、但不是冬令营的批次 -->
+        <div class="section-head" style="margin-top: 30px;">
+          <h2>同期开放的其他批次</h2>
+          <span class="desc">11 月一起开，但不是冬令营，别混着看</span>
+        </div>
+        <div class="camp-list" id="otherList" style="grid-template-columns: 1fr;"></div>
+      </section>
+
+      <!-- 高校核查：仍属 tab 切换板块 -->
+      <div class="tab-pane" data-pane="unicheck" role="tabpanel" hidden>
+        <div class="section-head" style="margin-top: 30px;">
+          <h2 id="uniCheckSection">985 / 211 高校侧 · 逐校查过了</h2>
+          <span class="desc">13 所官网直连 · 2 所未核实 · 核查日期 2026-11-16</span>
+        </div>
+        <div class="uni-check" id="uniCheck"></div>
+      </div>
+
+      <section class="camp-permanent tab-pane" id="summerPermBlock" data-pane="summer" role="tabpanel" hidden>
+        <div class="section-head" id="summerSection" style="margin-top: 12px;">
+          <h2>夏令营（暑假批次）</h2>
+          <span class="desc">6—8 月办营 · 通知集中在 3—6 月 · 与上面的冬令营是两套节奏</span>
+        </div>
+        <div class="summer-wrap" id="summerBlock"></div>
+        <div class="summer-history" id="summerHistory"></div>
+
+        <div class="section-head" style="margin-top: 34px;">
+          <h2>该盯哪四个渠道</h2>
+          <span class="desc">冬令营、夏令营通知都很少上研招网首页，只在学院层面发</span>
+        </div>
+        <div class="grid grid-2" id="policyWatch"></div>
+      </section>
+
+      <div class="tab-pane" data-pane="score" role="tabpanel" hidden>
+      <div id="qualSection" style="display: none;">
+        <div class="section-head" style="margin-top: 44px;">
+          <h2>南昌航空大学孝彭书院 · 推免计分试算</h2>
+          <span class="desc">仅适用于该书院 2027 届历史规则 · 综合 = A1×80% + A2×20% + A3</span>
+        </div>
+
+        <div class="score-actions">
+          <span>A3 和门槛自动保存在本机。请核对上次选择，无符合条件的成果请选择 0 分。其他参数需手动保存。</span>
+          <button id="saveScore" class="btn btn-primary btn-sm">保存试算参数</button>
+          <button id="resetScore" class="btn btn-ghost btn-sm">重置参数</button>
+        </div>
+        <div class="a2-gates" id="a2Gates"></div>
+
+        <div class="a3-card" id="a3Panel"></div>
+
+        <div class="generator-layout">
+          <div class="card gen-form" id="a2Form"></div>
+          <div class="a2-side">
+            <div class="card calc-result" id="qResult"></div>
+          </div>
+        </div>
+      </div>
+      </div>
+
+      <div class="tab-pane" data-pane="comp" role="tabpanel" hidden>
+      <div class="section-head" id="secComp" style="margin-top: 44px;">
+        <h2>竞赛时间表（2026–2027 学年）</h2>
+        <span class="desc" id="compProgress"></span>
+      </div>
+      <div class="filter-bar" style="margin-bottom: 18px;">
+        <label for="fCompCat">类别</label>
+        <select id="fCompCat">
+          <option value="">全部</option>
+          <option>材料类</option>
+          <option>综合类</option>
+          <option>英语类</option>
+        </select>
+        <label for="fCompStatus">状态</label>
+        <select id="fCompStatus">
+          <option value="">全部</option>
+          <option value="near">90 天内有节点</option>
+          <option value="far">90 天后</option>
+          <option value="done">本届已结束</option>
+        </select>
+        <span class="desc" style="font-size:12.5px; color:var(--text-light);"><span class="badge badge-green" style="font-size:11px;">✓已核实</span> = 附官方来源链接 · <span class="badge badge-gray" style="font-size:11px;">推算</span> = 按往年规律，以官网为准</span>
+      </div>
+      <div class="grid grid-3" id="compGrid"></div>
+      <div class="empty-tip" id="compEmpty" style="display:none;">该筛选条件下没有竞赛。</div>
+      </div>
+
+      <div class="tab-pane" data-pane="check" role="tabpanel" hidden>
+      <div class="section-head" id="secCheck" style="margin-top: 44px;">
+        <h2>申请材料清单</h2>
+        <span class="desc" id="checkProgress"></span>
+      </div>
+      <div class="grid grid-3" id="checklistGrid"></div>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <button class="btn btn-ghost btn-sm" id="resetCheck">清空重来</button>
+      </div>
+      </div>
+
+      <div class="tab-pane" data-pane="volunteer" role="tabpanel" hidden>
+      <div class="section-head" id="volunteerSection" style="margin-top: 44px;">
+        <h2>我的志愿梯度</h2>
+        <span class="desc">在招生信息、院校数据库点 ☆ 收藏，这里给院校打「冲 / 稳 / 保」标签</span>
+      </div>
+
+      <!-- 组合诊断 -->
+      <div class="card diagnose-card" id="diagnoseCard"></div>
+
+      <!-- 梯度看板 -->
+      <div class="grid grid-3" id="tierBoard" style="margin-top: 18px;"></div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top: 18px; align-items:center;">
+        <span class="desc" style="font-size:13px; color:var(--text-light);" id="volunteerCount"></span>
+        <button class="btn btn-ghost btn-sm" id="exportBtn" style="margin-left:auto;">导出志愿表（CSV）</button>
+      </div>
+
+      <!-- 投递作战视图 -->
+      <div class="section-head" style="margin-top: 40px;">
+        <h2>关注的招生资料</h2>
+        <span class="desc">汇总收藏通知与院校资料，未核实日期不计入提醒</span>
+      </div>
+      <div class="battle-summary" id="battleSummary"></div>
+      <div class="notice-list" id="favNotices"></div>
+      </div>
+
+      <div class="tab-pane" data-pane="backup" role="tabpanel" hidden>
+      <div class="section-head" style="margin-top: 44px;" id="backupSection">
+        <h2>数据备份</h2>
+        <span class="desc">收藏、清单、梯度、题库进度都只存在这台设备的浏览器里</span>
+      </div>
+      <div class="card backup-card">
+        <p>备份含本机档案、已保存的试算参数及申请记录，不含未保存的试算与邮件草稿。请妥善保管，换设备前导出，恢复前确认覆盖范围。</p>
+        <div class="backup-actions">
+          <button class="btn btn-primary btn-sm" id="btnExportAll">导出全部数据（.json）</button>
+          <button class="btn btn-ghost btn-sm" type="button" onclick="document.getElementById('importFile').click()">导入备份</button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+          <button class="btn btn-ghost btn-sm" id="btnWipe">清空本站数据</button>
+        </div>
+        <div class="backup-status" id="backupStatus" role="status"></div>
+      </div>
+      </div>
+
+    </div>
+  </section>
+
+  </main>
+  <footer class="site-footer" id="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/faculty.js"></script>
+  <script src="js/research.js"></script>
+  <script src="js/voices.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/profile.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    const D = window.SITE_DATA;
+
+    /* ---------------- 档案速览 chips（hero 右侧） ---------------- */
+    window.refreshProfile = profile => {
+      const fav = Fav.all();
+      const plan = campProgress();
+      const current = D.policy.camps.filter(c => c.kind !== 'other' && isCampOpen(c));
+      const sent = current.filter(c => plan[campKey(c)] >= 2).length;
+      const data = [
+        [fav.schools.length, '收藏院校', 'volunteer'],
+        [fav.notices.length, '收藏通知', 'volunteer'],
+        [sent + ' / ' + current.length, '未截止项目已投', 'winter']
+      ];
+      document.getElementById('heroChips').innerHTML = data.map(([n,t,h]) =>
+        '<a class="hero-chip" href="#'+h+'"><b>'+n+'</b><span>'+t+'</span></a>').join('');
+      const summary = [profile.school,profile.year && profile.year+' 届',profile.major,profile.direction].filter(Boolean);
+      document.querySelector('#profileSettings summary').textContent = summary.join(' · ') || '我的档案 · 选填';
+      const active = current.filter(c => plan[campKey(c)] === 1);
+      const todo = current.filter(c => !plan[campKey(c)]).sort((a,b)=>a.due.localeCompare(b.due));
+      document.getElementById('applicationOverview').innerHTML =
+        '<p>备料中 '+active.length+' 项 · 已投出 '+sent+' 项 · 未开始 '+todo.length+' 项</p>' +
+        [...active,...todo].slice(0,3).map(c => '<a class="progress-link" href="'+campHref(c)+'"><span>'+
+          esc(c.unit)+'</span><small>'+ (plan[campKey(c)]===1?'备料中 · ':'')+esc(campInfo(c).summary)+'</small></a>').join('') +
+        (!active.length && !todo.length ? '<p>暂无待准备的冬令营项目。</p>' : '');
+    };
+    refreshProfile(MY_PROFILE);
+
+    function campBoard() {
+      const box = document.getElementById('campBoard');
+      if (!box) return;
+      const P = D.policy || {};
+      const camps = (P.camps || []).filter(c => c.kind !== 'other');
+      const SC = P.summerCamp || {};
+      const opening = camps.filter(window.isCampOpen).sort((a, b) => a.due.localeCompare(b.due));
+      const openC = opening.length;
+      const waitC = camps.filter(c => c.tag === '往年参考').length;
+      const nearest = opening.find(c=>!campInfo(c).uncertain);
+      const nearDays = nearest ? window.deadlineStatus(nearest.due, nearest.deadline).days : null;
+
+      const cards = [
+        {
+          key: 'winter', icon: 'snow', title: '冬令营',
+          sub: '寒假批次 · 11 月—次年 1 月',
+          state: openC > 0 ? '近期截止' : '查看项目', cls: openC > 0 ? 'on' : 'wait',
+          nums: [
+            [openC, '未到截止'],
+            [waitC, '往年参考'],
+            [nearDays != null ? nearDays + ' 天' : '—', '最近截止']
+          ],
+          cta: '进入冬令营', jump: 'winterBlock'
+        },
+        {
+          key: 'summer', icon: 'sun', title: '夏令营',
+          sub: '暑假批次 · 6—8 月办营',
+          state: '查看公告', cls: 'off',
+          nums: [
+            [(SC.history || []).length, '历年参考校'],
+            ['春夏', '历年发布时间'],
+            ['查当届公告', '活动安排']
+          ],
+          cta: '进入夏令营', jump: 'summerPermBlock'
+        }
+      ];
+
+      box.innerHTML = `
+        <div class="cb-head">
+          <h2>营期状态</h2>
+          <span class="cb-upd">核查更新 ${window.esc(P.campCheckedAt || '—')}</span>
+        </div>
+        <div class="cb-grid">
+          ${cards.map(c => `
+          <a class="cb-card cb-${c.key}" href="#${c.jump}" data-jump="${c.jump}">
+            <span class="cb-ico" aria-hidden="true">${icon(c.icon,23)}</span>
+            <div class="cb-top">
+              <div><h3>${window.esc(c.title)}</h3><p>${window.esc(c.sub)}</p></div>
+              <span class="cb-state ${c.cls}">${window.esc(c.state)}</span>
+            </div>
+            <div class="cb-nums">
+              ${c.nums.map(n => `<div class="cb-num"><b>${window.esc(String(n[0]))}</b><span>${window.esc(n[1])}</span></div>`).join('')}
+            </div>
+            <div class="cb-cta">${window.esc(c.cta)} <span aria-hidden="true">↓</span></div>
+          </a>`).join('')}
+        </div>`;
+
+    }
+    campBoard();
+
+    /* ---------------- 每日核查状态条 + 每日一刷入口 ---------------- */
+    (function dailyStrip() {
+      const el = document.getElementById('dailyStrip');
+      const P = D.policy || {};
+      if (!el) return;
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const at = P.campCheckedAt;
+      const days = at ? Math.round((today - new Date(at + 'T00:00:00')) / 86400000) : 999;
+      const ok = days === 0;
+      const head = ok
+        ? { icon: '', txt: '本站营期记录更新于今日（' + at + '）' }
+        : { icon: '', txt: '上次核查：' + at + '（' + (days === 1 ? '昨天' : days + ' 天前') + '） · 请核对院系最新公告' };
+      /* 从 camps 数据里取各所官网入口，数据更新后这里自动跟着变 */
+      const quick = [
+        ['金属所', '金属'], ['长春光机所', '光学精密'], ['沈阳自动化所', '沈阳自动化'],
+        ['高能所', '高能物理'], ['北京脑所', '脑科学']
+      ].map(x => {
+        const c = (P.camps || []).find(k => (k.unit || '').includes(x[1]));
+        return c ? { t: x[0], u: c.url } : null;
+      }).filter(Boolean);
+      el.innerHTML = `
+        <div class="ds-status${ok ? '' : ' warn'}">
+          <span class="ds-ico">${ok ? '' : ''}</span>
+          <div><b>${window.esc(head.txt)}</b><span>来源随项目标注，报名以招生单位通知为准</span></div>
+        </div>
+        <div class="ds-quick">
+          <span class="ds-qlabel">每日一刷</span>
+          ${quick.map(q => `<a href="${window.esc(q.u)}" target="_blank" rel="noopener" title="打开机构渠道">${window.esc(q.t)} ↗</a>`).join('')}
+          <a href="https://zxsq.ucas.ac.cn/" target="_blank" rel="noopener" title="国科大冬令营报名系统">国科大系统 ↗</a>
+        </div>`;
+    })();
+
+    /* ---------------- 申请路线图 ---------------- */
+    const P = window.MY_PROFILE;
+    if (P && P.roadmap) {
+      document.getElementById('roadmapSection').style.display = '';
+      document.getElementById('roadmapBody').innerHTML = P.roadmap.map(r => `
+        <div class="timeline-item${r.now ? ' now-here' : ''}">
+          <span class="t-stage">${window.esc(r.title)}${r.now ? '<span class="t-now">当前阶段</span>' : ''}</span><span class="t-time">${window.esc(r.stage)}</span>
+          <ul class="roadmap-items">${r.items.map(it => `<li>${window.esc(it)}</li>`).join('')}</ul>
+        </div>`).join('');
+    }
+
+    /* ---------------- 行动优先级 ---------------- */
+    if (P && P.priority && P.priority.length) {
+      document.getElementById('prioritySection').style.display = '';
+      document.getElementById('priorityList').innerHTML = P.priority.map(x => `
+        <div class="prio-row">
+          <div class="prio-no">${x.rank}</div>
+          <div class="prio-main">
+            <div class="prio-head">
+              <b>${window.esc(x.act)}</b>
+              <span class="badge ${x.cls}">${window.esc(x.tag)}</span>
+            </div>
+            <p class="prio-why">${window.esc(x.why)}</p>
+          </div>
+        </div>`).join('');
+    }
+
+    // 用户导入的旧计划仅供回顾，不替代当前任务或通知状态。
+    for (const [section,notes] of [['roadmapSection',P.pastRoadmap],['prioritySection',P.pastPriority]]) {
+      if (!Array.isArray(notes) || !notes.length) continue;
+      const box = document.createElement('details');
+      box.className = 'card';
+      box.innerHTML = '<summary>查看原档案建议 · 历史参考</summary><p>这是以前保存的计划，日期和条件可能已变化，请核对当届公告。</p>';
+      for (const note of notes) {
+        const line = document.createElement('p');
+        line.textContent = note;
+        box.append(line);
+      }
+      document.getElementById(section).append(box);
+    }
+
+    /* ---------------- 推免新政 ---------------- */
+    (function renderPolicy() {
+      const P = D.policy;
+      if (!P) return;
+
+      document.getElementById('policyChanges').innerHTML = `
+        <div class="policy-lead">
+          <p>${window.esc(P.note)}</p>
+          <div class="policy-meta">${window.esc(P.doc)}</div>
+          <ul class="policy-source-list">
+            ${(P.sources || []).map(source => `<li><a href="${window.esc(source.url)}" target="_blank" rel="noopener">${window.esc(source.name)} ↗</a></li>`).join('')}
+          </ul>
+        </div>
+        <div class="policy-changes">
+          ${P.changes.map(c => `
+            <div class="pc-item ${c.level}">
+              <h4>${window.esc(c.t)}</h4>
+              <p>${window.esc(c.d)}</p>
+            </div>`).join('')}
+        </div>`;
+
+      document.getElementById('policyTimeline').innerHTML = P.timelineCompare.map(x => `
+        <tr>
+          <td><b>${window.esc(x.stage)}</b></td>
+          <td class="old">${window.esc(x.old)}</td>
+          <td class="now">${window.esc(x.now)}</td>
+        </tr>`).join('');
+
+      const fitCls = { '可报': 'badge-green', '待确认': 'badge-orange', '参考': 'badge-orange', '不相关': 'badge-gray' };
+      document.getElementById('campBrief').innerHTML = (P.campSummary || []).map(t => `
+        <div class="camp-sum"><span>▸</span><p>${window.richText(t)}</p></div>`).join('');
+
+      const campCard = c => {
+        const info = campInfo(c);
+        return '<div class="camp-card'+(info.live?' live':'')+'"><h4>'+esc(c.unit)+'</h4><p>'+esc(c.name)+'</p>' +
+          '<p>'+esc(info.summary)+'</p>' +
+          '<p class="camp-note">'+richText(c.target)+'</p>' +
+          (c.kind === 'other' ? '<a href="'+esc(c.url)+'" target="_blank" rel="noopener">查看来源 ↗</a>' :
+            '<a href="'+campHref(c)+'">核对条件、来源与投递进度 →</a>')+'</div>';
+      };
+      document.getElementById('campList').innerHTML =
+        P.camps.filter(c => c.kind !== 'other').map(campCard).join('');
+      document.getElementById('otherList').innerHTML =
+        P.camps.filter(c => c.kind === 'other').map(campCard).join('');
+
+      // 明确不适用 / 不必再等
+      const skip = P.campSkip || [];
+      document.getElementById('campSkip').innerHTML = skip.length ? `
+        <div class="skip-head">以下三家<strong>不用再等</strong> —— 已逐条核对官网，写清原因免得白花时间</div>
+        ${skip.map(x => `
+          <div class="skip-row">
+            <span class="skip-unit">${window.esc(x.unit)}</span>
+            <span class="skip-reason">${window.esc(x.reason)}</span>
+          </div>`).join('')}` : '';
+
+      // 985/211 高校侧逐校核查
+      const UC = P.uniCheck;
+      if (UC) {
+        const rows = UC.rows || [], fails = UC.failRows || [];
+        document.getElementById('uniCheck').innerHTML = `
+          <div class="uc-head">
+            <div class="uc-stat"><b>${UC.direct}</b><span>所官网直连</span></div>
+            <div class="uc-stat uc-zero"><b>0</b><span>所发布冬令营</span></div>
+            <div class="uc-stat"><b>${fails.length}</b><span>所未核实</span></div>
+            <p class="uc-why">十一月各校官网在办的是 <b>2027 博士招生</b>和海外研学营——因为 2027 届推免 9—10 月就结束了。你的 2028 届冬令营，高校侧历来要等到 12 月上中旬才零星发。</p>
+          </div>
+          <div class="uc-table">
+            ${rows.map(r => `
+              <div class="uc-row">
+                <div class="uc-school">${window.esc(r.school)}<span>${window.esc(r.unit)}</span></div>
+                <div class="uc-latest">${window.esc(r.latest)}</div>
+                <div class="uc-verdict">${window.esc(r.verdict)}</div>
+              </div>`).join('')}
+            ${fails.map(f => `
+              <div class="uc-row uc-fail">
+                <div class="uc-school">${window.esc(f.school)}<span>${window.esc(f.unit)}</span></div>
+                <div class="uc-latest">${window.esc(f.why)}</div>
+                <div class="uc-verdict">未核实</div>
+              </div>`).join('')}
+          </div>
+          <p class="uc-note">${window.esc(UC.searchOnly || '')}</p>
+          <p class="uc-note uc-rule">口径：本表只写「官网当天看到的最新一条」，<b>不写「没有冬令营」这种推断</b>——打不开的页面一律标「未核实」，不替官网下结论。</p>`;
+      }
+
+      // 发布节奏：什么时候该刷官网
+      const RHY = P.campRhythm || [];
+      document.getElementById('campRhythm').innerHTML = RHY.map(r => `
+        <div class="rhy-row">
+          <div class="rhy-win">${window.esc(r.win)}</div>
+          <div class="rhy-main">
+            <div class="rhy-field">${window.esc(r.field)}<span class="rhy-who">${window.esc(r.who)}</span></div>
+            <div class="rhy-last">${window.esc(r.last)}</div>
+            <p class="rhy-note">${window.esc(r.note)}</p>
+          </div>
+        </div>`).join('');
+
+      // 三类冬令营：判断能不能当录取通道用
+      const TYPES = P.campTypes || [];
+      document.getElementById('campTypes').innerHTML = TYPES.map((t, i) => `
+        <div class="ctype">
+          <div class="ctype-head">
+            <span class="ctype-no">${i + 1}</span>
+            <b>${window.esc(t.t)}</b>
+            <span class="badge ${t.cls}">${window.esc(t.tag)}</span>
+          </div>
+          <div class="ctype-body">
+            <div><span>谁在办</span><p>${window.esc(t.who)}</p></div>
+            <div><span>怎么认</span><p>${window.esc(t.how)}</p></div>
+          </div>
+          <p class="ctype-note">${window.esc(t.note)}</p>
+        </div>`).join('');
+
+      // 夏令营单独立块
+      const S = P.summerCamp || {};
+      document.getElementById('summerBlock').innerHTML = `
+        <div class="summer-panel">
+          <div class="summer-top">
+            <div>
+              <h4>2028 届夏令营</h4>
+              <p class="summer-when">${window.esc(S.when || '')}</p>
+            </div>
+            <span class="badge badge-gray">${window.esc(S.status || '未发布')}</span>
+          </div>
+          <div class="summer-points">
+            ${(S.points || []).map(p => `
+              <div class="sp-item">
+                <h5>${window.esc(p.t)}</h5>
+                <p>${window.esc(p.d)}</p>
+              </div>`).join('')}
+          </div>
+          <div class="summer-todo"><b>现在该做什么：</b>${window.esc(S.todo || '')}</div>
+        </div>`;
+
+      // 夏令营历年参考：2026 届官网原文实况，统一打「历年参考」标，不是今年通知
+      const SH = document.getElementById('summerHistory');
+      if (SH && S.history) {
+        const ok = S.history.filter(x => x.verified).length;
+        const no = S.history.length - ok;
+        SH.innerHTML = `
+          <div class="sh-head">
+            <h3>院校历年夏令营 <span class="badge badge-orange">${window.esc(S.historyLabel || '历年参考')}</span></h3>
+            <p class="sh-note">${window.richText(S.historyNote || '')}</p>
+            <div class="sh-stat"><span><b>${ok}</b> 所官网原文核实</span><span><b>${no}</b> 所该届无通知/未核实</span><span>核查 ${window.esc(S.historyCheckedAt || '')}</span></div>
+          </div>
+          <div class="sh-list">
+            ${S.history.map(h => `
+              <div class="sh-row${h.verified ? '' : ' sh-unknown'}">
+                <div class="sh-title">
+                  <span class="sh-school">${window.esc(h.school)}</span>
+                  <span class="sh-unit">${window.esc(h.unit)}</span>
+                  <span class="badge ${h.verified ? 'badge-blue' : 'badge-gray'}">${h.verified ? '官网原文' : '未核实'}</span>
+                  <span class="sh-tier" data-summer-school="${esc(h.school)}" hidden></span>
+                </div>
+                ${h.verified ? `
+                <div class="sh-grid">
+                  <div><span>届次</span><b>${window.esc(h.edition)}</b></div>
+                  <div><span>发通知</span><b>${window.esc(h.publish)}</b></div>
+                  <div><span>报名截止</span><b>${window.esc(h.deadline)}</b></div>
+                  <div><span>办营时间</span><b>${window.esc(h.period)}</b></div>
+                  ${h.size ? `<div><span>规模</span><b>${window.esc(h.size)}</b></div>` : ''}
+                  ${h.activity ? `<div><span>活动</span><b>${window.esc(h.activity)}</b></div>` : ''}
+                  ${h.assessment ? `<div><span>考核/优营</span><b>${window.esc(h.assessment)}</b></div>` : ''}
+                  ${h.threshold ? `<div><span>门槛</span><b>${window.esc(h.threshold)}</b></div>` : ''}
+                  ${h.benefit ? `<div><span>待遇</span><b>${window.esc(h.benefit)}</b></div>` : ''}
+                </div>` : ''}
+                <p class="sh-note-row">${window.richText(h.note || '')}</p>
+                ${h.verified && h.url ? `<a class="sh-link" href="${window.esc(h.url)}" target="_blank" rel="noopener">查看该届官网原文 ↗</a>` : ''}
+              </div>`).join('')}
+          </div>
+          <p class="sh-foot">以上为 2026 年活动存档（面向 2027 届）。2028 届的活动、考核与接收要求以院系当届通知为准。</p>`;
+      }
+
+      document.getElementById('policyWatch').innerHTML = P.watch.map(w => `
+        <div class="card watch-card">
+          <h4>${window.esc(w.t)}</h4>
+          <p>${window.esc(w.d)}</p>
+        </div>`).join('');
+    })();
+
+    /* ---------------- 倒计时 ---------------- */
+    function countdown() {
+    const camps = (D.policy?.camps || [])
+      .filter(c => c.kind !== 'other' && window.isCampOpen(c) && !campInfo(c).uncertain)
+      .sort((a, b) => a.due.localeCompare(b.due));
+    const milestones = [
+      ...camps.slice(0, 3).map(c => ({ name: c.unit, date: c.due, detail: c.deadline,
+        desc: campInfo(c).label + ' · 请核对主办方公告。', urgent:true })),
+      { name: '材料整理目标', date: '2027-06-30',
+        desc: '参考已公布的部分高校时间。孝彭书院成果和英语成绩认定等当届通知。' },
+      { name: '校内推荐准备节点', date: '2027-07-31',
+        desc: '多校公布 7 月底前完成。留意本校申请和公示的具体日期。' }
+    ];
+    const ms = milestones
+      .map(m => ({ ...m, days: window.deadlineStatus(m.date, m.detail).days }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+    const upcoming = ms.filter(m => m.days >= 0);
+    const past = ms.filter(m => m.days < 0);
+
+    document.getElementById('countdownGrid').innerHTML = upcoming.map(m => `
+      <div class="card countdown-card${m.urgent ? ' urgent' : ''}">
+        <div class="cd-num">${m.days === 0 ? "今天" : m.days}</div>
+        <div class="cd-unit">${m.days ? "天后" : "请核对具体时刻"}</div>
+        <h3>${m.name}</h3>
+        <div class="cd-date">${m.date}</div>
+        <p>${m.desc}</p>
+      </div>`).join('');
+
+    const pastEl = document.getElementById('pastMilestone');
+    pastEl.style.display = 'none';
+    if (past.length) {
+      pastEl.style.display = '';
+      pastEl.innerHTML = `已结束：${past.map(m => `${m.name}（${m.date}）`).join('、')}。留作时间参考——`
+        + (upcoming[0] ? `现在最该盯的是「${upcoming[0].name}」，还有 ${upcoming[0].days} 天。` : '等下一届通知发布后再更新。');
+    }
+
+    }
+    countdown();
+    window.addEventListener('campchange', () => {
+      refreshProfile(Local.read('by_profile')); campBoard(); countdown(); renderComps();
+      for (const row of document.querySelectorAll('#campList .camp-card')) {
+        const c = D.policy.camps.find(item=>campHref(item)===row.querySelector('a')?.getAttribute('href'));
+        if (c) {
+          row.classList.toggle('live',campInfo(c).live);
+          row.children[2].textContent = campInfo(c).summary;
+        }
+      }
+    });
+    window.addEventListener('storage',e=>{ if (e.key==='by_camp_plan') refreshProfile(Local.read('by_profile')); });
+
+    /* ---------------- 竞赛时间表 ---------------- */
+    const COMP_CATS = { '材料类': 'badge-purple', '综合类': 'badge-blue', '英语类': 'badge-green' };
+
+    // 计算每个竞赛的下一个未过节点
+    function compNext(c) {
+      for (const ev of c.events) {
+        const {days} = deadlineStatus(ev.date);
+        if (days >= 0) return { ...ev, days };
+      }
+      return null;
+    }
+
+    function renderComps() {
+      const cat = document.getElementById('fCompCat').value;
+      const status = document.getElementById('fCompStatus').value;
+
+      const enriched = window.SITE_DATA.competitions.map(c => ({ ...c, next: compNext(c) }));
+      const done = enriched.filter(c => !c.next).length;
+      document.getElementById('compProgress').textContent =
+        `${done} 项已结束 · ${enriched.length - done} 项可参加`;
+
+      const list = enriched.filter(c => {
+        if (cat && c.cat !== cat) return false;
+        if (status === 'done' && c.next) return false;
+        if (status === 'near' && (!c.next || c.next.days > 90)) return false;
+        if (status === 'far' && (!c.next || c.next.days <= 90)) return false;
+        return true;
+      }).sort((a, b) => {
+        if (!a.next) return 1;
+        if (!b.next) return -1;
+        return a.next.date.localeCompare(b.next.date);
+      });
+
+      document.getElementById('compEmpty').style.display = list.length ? 'none' : 'block';
+      document.getElementById('compGrid').innerHTML = list.map(c => {
+        const badge = c.next
+          ? (c.next.days <= 30
+            ? `<span class="badge badge-red">距${c.next.label}仅 ${c.next.days} 天</span>`
+            : c.next.days <= 120
+              ? `<span class="badge badge-orange">距${c.next.label} ${c.next.days} 天</span>`
+              : `<span class="badge badge-blue">${c.next.date.slice(0, 4)}年${Number(c.next.date.slice(5, 7))}月规划中</span>`)
+          : '<span class="badge badge-gray">本届已结束</span>';
+        const evLine = c.events.map(ev => {
+          const past = deadlineStatus(ev.date).days < 0;
+          return `<div class="comp-ev${past ? ' past' : ''}"><span>${ev.label}</span><b>${ev.date}</b></div>`;
+        }).join('');
+        return `
+        <div class="card comp-card">
+          <div class="comp-head">
+            <h3>${window.esc(c.name)}</h3>
+            <div class="badges" style="margin-top:8px;">
+              <span class="badge ${COMP_CATS[c.cat] || 'badge-gray'}">${c.cat}</span>
+              <span class="badge badge-gray">${c.level}</span>
+              <span class="badge badge-gray">${c.team}</span>
+            </div>
+          </div>
+          <div style="margin:12px 0 10px;">${badge}</div>
+          <div class="comp-events">${evLine}</div>
+          <p style="margin-top:10px;">${window.esc(c.fit)}</p>
+          ${c.verified && c.url
+            ? `<a class="comp-src" href="${window.esc(c.url)}" target="_blank" rel="noopener">来源：${window.esc(c.source)} ↗</a>`
+            : `<span class="comp-src" style="color:var(--text-light);">${window.esc(c.source || '时间按往年规律推算')}</span>`}
+          <div class="tip" style="background:var(--warning-bg); color:#92400e; padding:9px 13px; border-radius:8px; font-size:13px; margin-top:8px;">${window.esc(c.note)}</div>
+        </div>`;
+      }).join('');
+    }
+    document.getElementById('fCompCat').addEventListener('change', renderComps);
+    document.getElementById('fCompStatus').addEventListener('change', renderComps);
+    renderComps();
+
+    /* ---------------- 材料清单 ---------------- */
+    const CHECKLIST = [
+      { group: '基础证明材料', items: [
+        { id: 'c1', text: '本科成绩单（教务处盖章）' },
+        { id: 'c2', text: '专业排名证明（盖章）' },
+        { id: 'c3', text: '四六级成绩单 / 雅思托福' },
+        { id: 'c4', text: '学生证、身份证扫描件' },
+        { id: 'c5', text: '学信网学籍在线验证报告' }
+      ]},
+      { group: '文书材料', items: [
+        { id: 'c6', text: '个人简历（一页纸）' },
+        { id: 'c7', text: '个人陈述（通用版 + 院校定制段）' },
+        { id: 'c8', text: '专家推荐信 2 封（副教授以上）' },
+        { id: 'c9', text: '获奖证书扫描件（竞赛 / 奖学金）' },
+        { id: 'c10', text: '科研成果证明（论文 / 专利 / 大创）' }
+      ]},
+      { group: '校本清单示例（孝彭书院）', items: [
+        { id: 'c16', text: '《推免攻读硕士学位研究生申请表》' },
+        { id: 'c17', text: '《推免生思想政治品德考核表》' },
+        { id: 'c18', text: '《学生综合评价计分表》（按 A2 六项逐条填，附证明）' },
+        { id: 'c19', text: '成绩单（前 5 学期，含必修+专业限选，标注无不及格）' },
+        { id: 'c20', text: '思政四门成绩（核对平均分 ≥ 80，不是不挂就行）' },
+        { id: 'c21', text: '任职聘书 + 任期考核合格证明（满一年才计分）' },
+        { id: 'c22', text: '论文首页 + 检索证明（第一作者、南航为第一单位）' },
+        { id: 'c23', text: 'A3 认定材料（如适用）：获奖证书及成员排序页' },
+        { id: 'c24', text: '确认同一张证书没在 A2 里再报一次（只算一次，报错会被扣回）' }
+      ]},
+      { group: '投递与确认', items: [
+        { id: 'c11', text: '建立投递作战表（学校 / 截止 / 状态）' },
+        { id: 'c12', text: '本校推免资格确认与公示' },
+        { id: 'c13', text: '推免系统注册与信息核对' },
+        { id: 'c14', text: '志愿填报（冲 / 稳 / 保组合）' },
+        { id: 'c15', text: '在招生单位要求的时限内确认待录取通知' }
+      ]}
+    ];
+    const CHECK_KEY = 'by_checklist';
+    let checks = {};
+    try { checks = JSON.parse(localStorage.getItem(CHECK_KEY)) || {}; } catch (e) {}
+
+    function renderChecklist() {
+      const total = CHECKLIST.reduce((n, g) => n + g.items.length, 0);
+      const done = CHECKLIST.flatMap(g=>g.items).filter(it=>checks[it.id]).length;
+      document.getElementById('checkProgress').textContent = `已完成 ${done} / ${total} 项`;
+      document.getElementById('progressFill').style.width = (total ? done / total * 100 : 0) + '%';
+
+      document.getElementById('checklistGrid').innerHTML = CHECKLIST.map(g => `
+        <div class="card check-card">
+          <h3>${g.group}</h3>
+          ${g.items.map(it => `
+            <label class="check-item${checks[it.id] ? ' done' : ''}">
+              <input type="checkbox" data-check="${it.id}" ${checks[it.id] ? 'checked' : ''}>
+              <span>${it.text}</span>
+            </label>`).join('')}
+        </div>`).join('');
+    }
+    document.getElementById('checklistGrid').addEventListener('change', e => {
+      const box = e.target.closest('input[data-check]');
+      if (!box) return;
+      const next = {...checks,[box.dataset.check]:box.checked};
+      if (Local.write(CHECK_KEY,next)) checks = next;
+      renderChecklist();
+    });
+    document.getElementById('resetCheck').addEventListener('click', () => {
+      if (!confirm('确定清空所有勾选进度吗？')) return;
+      if (Local.write(CHECK_KEY,null)) checks = {};
+      renderChecklist();
+    });
+    renderChecklist();
+
+    /* ---------------- 投递作战视图（收藏院校的通知 + 收藏的通知，按截止时间排） ---------------- */
+    function renderSavedNotices() {
+      const favsAll = window.Fav.all();
+      const battleItems = D.notices
+        .filter(n => favsAll.notices.includes(n.id) || favsAll.schools.includes(n.school))
+        .sort((a, b) => Number(!!b.verified)-Number(!!a.verified) ||
+          (a.verified ? a.deadline.localeCompare(b.deadline) : a.school.localeCompare(b.school,'zh')));
+
+      const summary = document.getElementById('battleSummary');
+      const active = battleItems.filter(n => noticeInfo(n).active);
+      const pending = battleItems.filter(n => !n.verified);
+      summary.innerHTML = battleItems.length ?
+        '<div class="battle-stat urgent"><b>'+active.filter(n=>noticeInfo(n).days<=30).length+'</b><span>30 天内截止</span></div>' +
+        '<div class="battle-stat open"><b>'+active.length+'</b><span>已核对且未截止</span></div>' +
+        '<div class="battle-stat closed"><b>'+pending.length+'</b><span>时间待核实</span></div>' :
+        '<p>在<a href="admissions.html">招生信息</a>收藏通知，或在<a href="database.html">院校库</a>选择目标学校。</p>';
+      document.getElementById('favNotices').innerHTML = battleItems.map(n => {
+        const st = noticeInfo(n);
+        return '<article class="notice-item"><div class="notice-top"><div><a class="notice-title" href="admissions.html?id='+encodeURIComponent(n.id)+'">'+
+          esc(n.school)+' · '+esc(n.verified ? n.title : n.type+'线索')+'</a><p class="notice-school">'+esc(n.college)+
+          (favsAll.notices.includes(n.id)?'':' · 来自收藏院校')+'</p></div><span class="badge '+st.cls+'">'+st.text+'</span></div>'+
+          (st.date ? '<p class="notice-foot">'+esc(n.deadlineLabel || '截止')+' '+esc(st.date)+'</p>':'')+'</article>';
+      }).join('');
+    }
+    renderSavedNotices();
+    window.addEventListener('campchange',renderSavedNotices);
+
+    const TIER_KEY = 'by_tier';
+    let tiers = {};
+    try { tiers = JSON.parse(localStorage.getItem(TIER_KEY)) || {}; } catch (e) {}
+    function saveTiers() {
+      if (!Local.write(TIER_KEY,tiers)) tiers = Local.read(TIER_KEY);
+    }
+
+    function renderTier() {
+      const names = window.Fav.all().schools;
+      const defs = (window.MY_PROFILE || {}).tierDefs || [
+        { key: '冲', cls: 'badge-red', desc: '' }, { key: '稳', cls: 'badge-orange', desc: '' }, { key: '保', cls: 'badge-green', desc: '' }
+      ];
+
+      for (const tag of document.querySelectorAll('[data-summer-school]')) {
+        const name = tag.dataset.summerSchool;
+        const suggested = MY_PROFILE.targets?.[name]?.tier;
+        tag.hidden = !tiers[name] && !suggested;
+        tag.textContent = tiers[name] ? '我的志愿 · '+tiers[name] : suggested ? '原建议 · '+suggested : '';
+      }
+      // 统计与诊断
+      const counts = { '冲': [], '稳': [], '保': [], '未标注': [] };
+      names.forEach(n => { const t = tiers[n]; (counts[t] || counts['未标注']).push(n); });
+      document.getElementById('volunteerCount').textContent = names.length ? `共收藏 ${names.length} 所院校` : '';
+
+      const warns = [];
+      if (!names.length) {
+        warns.push({ type: 'info', text: '还没有收藏院校。去「院校数据库」点 ☆ 收藏目标院校。' });
+      } else {
+        if (counts['未标注'].length) warns.push({ type:'info',text:'还有 '+counts['未标注'].length+' 所院校待分档。请结合当届要求与就读意愿选择。' });
+        else if (!counts['保'].length) warns.push({type:'warn',text:'可补充愿意就读的备选院校。'});
+        else if (counts['冲'].length && counts['稳'].length) warns.push({type:'ok',text:'三个梯度均有记录。请继续核对当届条件与截止时间。'});
+        else warns.push({type:'info',text:'已完成分档，可继续调整志愿。'});
+      }
+      document.getElementById('diagnoseCard').innerHTML = warns.map(w => {
+        const cls = { danger: 'diag-danger', warn: 'diag-warn', ok: 'diag-ok', info: 'diag-info' }[w.type];
+        return `<div class="diag-item ${cls}">${w.text}</div>`;
+      }).join('');
+
+      // 三列看板
+      document.getElementById('tierBoard').innerHTML = defs.map(d => {
+        const list = names.filter(n => (tiers[n] || '') === d.key);
+        return `
+        <div class="card tier-board-col">
+          <h3><span class="badge ${d.cls}">${d.key}</span> <small>${list.length} 所</small></h3>
+          <p class="tier-desc">${window.esc(d.desc)}</p>
+          ${list.length ? list.map(n => {
+            const s = D.schools.find(x => x.name === n) || { name: n };
+            return `
+            <div class="tier-item">
+              <b>${window.esc(s.name)}</b>
+              <button class="tier-clear" data-name="${window.esc(n)}" title="移出该梯度">✕</button>
+            </div>`;
+          }).join('') : '<div class="tier-empty">暂无</div>'}
+        </div>`;
+      }).join('');
+
+      // 未标注区
+      const unassigned = names.filter(n => !tiers[n]);
+      const board = document.getElementById('tierBoard');
+      if (unassigned.length) {
+        const div = document.createElement('div');
+        div.className = 'card tier-board-col unassigned';
+        div.innerHTML = `
+          <h3><span class="badge badge-gray">未标注</span> <small>${unassigned.length} 所</small></h3>
+          <p class="tier-desc">选择合适的志愿梯度</p>
+          ${unassigned.map(n => `
+            <div class="tier-item">
+              <span style="flex:1;">${window.esc(n)} ${MY_PROFILE.targets?.[n]?.tier ? "· 原建议 "+esc(MY_PROFILE.targets[n].tier) : ""}</span>
+              <span class="tier-btn-row">
+                ${defs.map(d => `<button class="mini-tier tier-set" data-name="${window.esc(n)}" data-tier="${d.key}">${d.key}</button>`).join('')}
+              </span>
+            </div>`).join('')}
+        </div>`;
+        board.prepend(div);
+      }
+    }
+
+    document.addEventListener('click', e => {
+      const set = e.target.closest('.tier-set, .mini-tier');
+      if (set) { tiers[set.dataset.name] = set.dataset.tier; saveTiers(); renderTier(); return; }
+      const clr = e.target.closest('.tier-clear');
+      if (clr) { delete tiers[clr.dataset.name]; saveTiers(); renderTier(); }
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const names = window.Fav.all().schools;
+      if (!names.length) { alert('还没有收藏院校可导出。'); return; }
+      const rows = [['梯度', '院校', '层次', '地区', '优势学科', '四非友好度', '规模参考（含未核实示例）']];
+      ['冲', '稳', '保'].forEach(t => {
+        names.filter(n => tiers[n] === t).forEach(n => {
+          const s = D.schools.find(x => x.name === n) || {};
+          const ex = D.schoolExtra[n] || {};
+          rows.push([t, n, s.level || '', s.region || '', (s.subjects || []).join('/'), ex.friendly || '', s.quota || '']);
+        });
+      });
+      names.filter(n => !tiers[n]).forEach(n => {
+        const s = D.schools.find(x => x.name === n) || {};
+        const ex = D.schoolExtra[n] || {};
+        rows.push(['未标注', n, s.level || '', s.region || '', (s.subjects || []).join('/'), ex.friendly || '', s.quota || '']);
+      });
+      const csv = '\ufeff' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '我的志愿梯度表.csv';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    renderTier();
+    function syncSaved() {
+      tiers = Local.read(TIER_KEY);
+      renderTier();
+      renderSavedNotices();
+      refreshProfile(Local.read('by_profile'));
+    }
+    window.addEventListener('storage',e=>{if (!e.key || ['by_favs',TIER_KEY].includes(e.key)) syncSaved();});
+    window.addEventListener('pageshow',e=>{if (e.persisted) syncSaved();});
+  </script>
+
+  <script>
+    /* ============================================================
+     * 本校名额测算：综合考核计分 = A1×80% + A2×20% + A3
+     * 分项规则来自 SITE_DATA.a2Rule（孝彭书院 2026-09-04 细则）
+     * 个人试算参数仅由用户主动保存
+     * ============================================================ */
+    (function () {
+      const RULE = (window.SITE_DATA || {}).a2Rule;
+      const saved = Local.read('by_score');
+      const sec = document.getElementById('qualSection');
+      const form = document.getElementById('a2Form');
+      if (!RULE || !sec || !form) return;
+      sec.style.display = '';
+
+      const $ = id => document.getElementById(id);
+      /* ---------- 五道门槛（可勾选，本地保存） ---------- */
+      const GATE_KEY = 'by_a2gate';
+      let gates = {};
+      try { gates = JSON.parse(localStorage.getItem(GATE_KEY)) || {}; } catch (e) {}
+      const saveGates = () => { if (!Local.write(GATE_KEY,gates)) gates = Local.read(GATE_KEY); };
+
+      function renderGates() {
+        const done = RULE.gates.filter((g, i) => gates['g' + i]).length;
+        $('a2Gates').innerHTML = `
+          <div class="gate-head">
+            <div><b>五道资格门槛</b><span>按历史细则自行核对，试算结果不代表获得资格</span></div>
+            <em>${done} / ${RULE.gates.length} 已确认</em>
+          </div>
+          <div class="gate-list">
+            ${RULE.gates.map((g, i) => `
+              <label class="gate-item${gates['g' + i] ? ' done' : ''}">
+                <input type="checkbox" data-g="g${i}" ${gates['g' + i] ? 'checked' : ''}>
+                <div><b>${window.esc(g.t)}</b><span>${window.esc(g.d)}</span></div>
+              </label>`).join('')}
+          </div>`;
+      }
+      renderGates();
+      $('a2Gates').addEventListener('change', e => {
+        const cb = e.target.closest('input[data-g]');
+        if (!cb) return;
+        gates[cb.dataset.g] = cb.checked;
+        saveGates(); renderGates();
+      });
+
+      /* ---------- 表单 ---------- */
+      const optHtml = f => (f.options === 'ART' ? RULE.artOptions : f.options)
+        .map(o => `<option value="${o.v}"${o.v === f.def ? ' selected' : ''}>${window.esc(o.t)}</option>`).join('');
+
+      function fieldHtml(f) {
+        if (f.type === 'range') {
+          return `
+            <div class="gen-field a2-range">
+              <label>${window.esc(f.label)} <em data-rv="${f.key}">${f.def}</em></label>
+              <input type="range" min="0" max="${f.max}" step="1" value="${f.def}" data-k="${f.key}">
+              ${f.hint ? `<small>${window.esc(f.hint)}</small>` : ''}
+            </div>`;
+        }
+        return `
+          <div class="gen-field">
+            <label>${window.esc(f.label)}</label>
+            <select data-k="${f.key}">${optHtml(f)}</select>
+            ${f.hint ? `<small>${window.esc(f.hint)}</small>` : ''}
+          </div>`;
+      }
+
+      form.innerHTML = RULE.groups.map(g => `
+        <div class="a2-group">
+          <div class="a2-ghead">
+            <span class="a2-icon">${icon('list',16)}</span>
+            <div><b>${window.esc(g.title)}</b><span>${window.esc(g.note)}</span></div>
+            <em data-score="${g.key}">0 / ${g.max}</em>
+          </div>
+          ${g.blocks.map(b => `
+            ${b.label ? `<div class="a2-block-label">${window.esc(b.label)}</div>` : ''}
+            ${b.note ? `<div class="a2-block-note">${window.esc(b.note)}</div>` : ''}
+            ${b.fields.map(fieldHtml).join('')}
+          `).join('')}
+        </div>`).join('') + `
+        <div class="a2-group">
+          <div class="a2-ghead">
+            <span class="a2-icon"></span>
+            <div><b>A1 与名额环境</b><span>请填写用于试算的参数</span></div>
+          </div>
+          <div class="form-row-2">
+            <div class="gen-field">
+              <label>A1 学业考核计分</label>
+              <input type="number" id="qA1" step="0.01" min="0" max="100">
+              <small>Σ(成绩×学分)/Σ学分，只算必修课与专业限选课</small>
+            </div>
+            <div class="gen-field">
+              <label>当前学业排名</label>
+              <input type="number" id="qRank" min="1" step="1">
+            </div>
+            <div class="gen-field">
+              <label>专业总人数</label>
+              <input type="number" id="qSize" min="1" step="1">
+            </div>
+            <div class="gen-field">
+              <label>本院推免名额</label>
+              <input type="number" id="qQuota" min="1" step="1">
+              <small>请按专业对应的名额口径填写</small>
+            </div>
+            <div class="gen-field">
+              <label>A3 特殊学术专长 <em class="a3-tag">自动带入</em></label>
+              <input type="number" id="qA3" step="any" min="0" max="${(window.SITE_DATA.a3Rule || {}).cap || RULE.a3.max}" readonly>
+              <small>由上方 A3 认定表算出，最多 ${(window.SITE_DATA.a3Rule || {}).cap || RULE.a3.max} 分</small>
+            </div>
+            <div class="gen-field">
+              <label>相邻名次 A1 差</label>
+              <input type="number" id="qGap" step="0.05" min="0.05">
+              <small>相邻两名的 A1 分差，一般 0.3–1.0</small>
+            </div>
+            <div class="gen-field">
+              <label>名额线竞争者的 A2</label>
+              <input type="number" id="qRival" step="1" min="0" max="100">
+              <small>同专业竞争者一般 40—55，保守可填 55</small>
+            </div>
+          </div>
+        </div>`;
+
+      const fields = [...form.querySelectorAll('[data-k],input[id]:not(#qA3)')];
+      const keyOf = field => field.dataset.k || field.id;
+      for (const field of fields) {
+        const key = keyOf(field);
+        if (saved[key] != null) field.value = saved[key];
+        else if (key === 'qGap') field.value = 0.6;
+        else if (key === 'qRival') field.value = 48;
+        field.id ||= 'score-' + key;
+        field.parentElement.querySelector('label').htmlFor = field.id;
+      }
+      $('qA3').parentElement.querySelector('label').htmlFor = 'qA3';
+      form.prepend(form.lastElementChild);
+      $('saveScore').onclick = () => {
+        if (!fields.every(f=>f.reportValidity())) return;
+        const data = Object.fromEntries(fields.map(f=>[keyOf(f), f.value]));
+        if (Local.write('by_score',data)) notifyUser('本机已保存当前计分参数。');
+      };
+      $('resetScore').onclick = () => {
+        if (!confirm('清除已保存的试算参数与 A3，保留门槛勾选和其他记录？')) return;
+        if (Local.write('by_score',null) && Local.write('by_a3_v2',null)) location.reload();
+      };
+
+      const val = k => {
+        const el = form.querySelector(`[data-k="${k}"]`);
+        return el ? (parseFloat(el.value) || 0) : 0;
+      };
+
+      /* ---------- 计算 ---------- */
+      function compute() {
+        /* 逐项累计，block 内先封顶，group 再封顶 */
+        let a2 = 0;
+        const detail = RULE.groups.map(g => {
+          const blocks = g.blocks.map(b => {
+            let s = 0;
+            b.fields.forEach(f => { s += val(f.key); });
+            return { label: b.label, max: b.max, score: Math.min(s, b.max) };
+          });
+          const score = Math.min(blocks.reduce((a, b) => a + b.score, 0), g.max);
+          a2 += score;
+          return { key: g.key, title: g.title, icon: g.icon, max: g.max, score, blocks };
+        });
+
+        /* 组头分数同步 */
+        detail.forEach(d => {
+          const el = form.querySelector(`[data-score="${d.key}"]`);
+          if (el) el.textContent = `${d.score.toFixed(1)} / ${d.max}`;
+        });
+        form.querySelectorAll('[data-rv]').forEach(el => { el.textContent = val(el.dataset.rv); });
+
+        const n = id => $(id).valueAsNumber;
+        const a1 = n('qA1'), size = n('qSize'), rank = n('qRank'), quota = n('qQuota');
+        const a3 = n('qA3'), gap = n('qGap'), rivalA2 = n('qRival');
+        const w1 = RULE.weights.a1 / 100, w2 = RULE.weights.a2 / 100;
+        const comp = a1 * w1 + a2 * w2 + a3;
+        const validA1 = Number.isFinite(a1) && $('qA1').validity.valid;
+        const clash = a3 > 0 && detail.some(g => g.key === 'contest' && g.score > 0);
+        const done = RULE.gates.filter((g,i)=>gates['g'+i]).length;
+        let verdict = '', note = '', diff = null;
+        if (clash) verdict = '历史规则要求 A3 与 A2 竞赛加分二选一，请先移除其中一项。';
+        else if (!fields.every(f=>f.validity.valid)) verdict = '请检查数值范围、整数和输入步长。';
+        else if (![a1, size, rank, quota, gap, rivalA2].every(Number.isFinite)) verdict = '填完整 A1、人数、排名、名额及对照参数后可查看差距。';
+        else if (rank > size || quota > size) verdict = '排名和名额都不能超过专业总人数。';
+        else if (quota === size) verdict = '名额已覆盖全部人数，没有名额线外的对手可对比。';
+        else {
+          const rivalRank = rank <= quota ? quota+1 : quota;
+          const rivalA1 = a1 + (rank-rivalRank)*gap;
+          if (rivalA1 < 0 || rivalA1 > 100) verdict = '估算的对手 A1 超出 0–100，请调整相邻名次分差。';
+          else {
+            const rivalComp = rivalA1*w1 + rivalA2*w2;
+            diff = comp - rivalComp;
+            const need = ((rivalA1-a1)*w1-a3)/w2;
+            verdict = '第 '+rivalRank+' 名假设 A1 为 '+rivalA1.toFixed(2)+'、A2 为 '+rivalA2+'、A3 为 0，综合 '+rivalComp.toFixed(2)+'。你的试算综合分为 '+comp.toFixed(2)+'。';
+            note = '计入双方 A3 后，追平时你的 A2 ' + (Math.abs(need)<0.00001?'与对手相同':(need>0?'需比对手高 ':'可比对手低 ')+Number(Math.abs(need).toFixed(3))+' 分')+'。';
+            if (rivalA2 + need > 100) note += '仅靠 A2 无法补足差距。';
+          }
+        }
+        const judge = done !== RULE.gates.length ? '门槛待确认' : '历史试算';
+        const cls = done !== RULE.gates.length ? 'badge-orange' : 'badge-blue';
+        const advice = ['资格门槛已勾选 '+done+' / '+RULE.gates.length+' 项，试算不代表录取或推荐资格。'];
+        if (val('ideology') < 10) advice.push('按旧细则，思想政治项需达到 10 分。请核对该项。');
+        if (size && rank/size > 0.3) advice.push('当前名次超出前 30%，请核实本校资格要求。');
+        if (a3) advice.push('若该成果未获认定，去掉 A3 后综合分为 '+(validA1 ? (comp-a3).toFixed(2) : '待填写')+'。');
+        advice.push('A2 每增加 1 分，综合分增加 '+w2+' 分，相当于 A1 增加 '+(w2/w1).toFixed(2)+' 分。');
+
+        $('qResult').innerHTML = `
+          <div class="calc-head">
+            <div>
+              <div class="calc-label">A2 综合评价得分</div>
+              <div class="calc-big">${a2.toFixed(1)}</div>
+              <div class="calc-sub">满分 100 · 折入综合 ${(a2 * w2).toFixed(2)} 分</div>
+            </div>
+            <span class="badge ${cls}" style="font-size:14px; padding:6px 14px;">${judge}</span>
+          </div>
+
+          <div class="a2-bars">
+            ${detail.map(d => `
+              <div class="a2-bar">
+                <span class="a2-bar-t">${icon('list',16)} ${window.esc(d.title)}</span>
+                <span class="a2-bar-track"><i style="width:${d.max ? (d.score / d.max * 100).toFixed(1) : 0}%"></i></span>
+                <b>${d.score.toFixed(1)}<em>/${d.max}</em></b>
+              </div>`).join('')}
+          </div>
+
+          <div class="calc-rows">
+            <div class="calc-row"><span>A1 贡献</span><b>${validA1 ? (a1*w1).toFixed(2) : '—'}</b></div>
+            <div class="calc-row"><span>A2 贡献</span><b>${(a2*w2).toFixed(2)}</b></div>
+            <div class="calc-row"><span>A3 特殊学术专长</span><b>${a3}</b></div>
+            <div class="calc-row"><span>综合考核计分</span><b>${validA1 && !clash ? comp.toFixed(2) : '—'}</b></div>
+            <div class="calc-row"><span>与假设对手分差</span><b>${diff == null ? '—' : (diff>=0?'+':'') + diff.toFixed(2)}</b></div>
+          </div>
+          <p class="calc-verdict">${verdict}</p><p class="calc-note">${note}</p>
+          <div class="calc-advice">${advice.map(a=>'<div class="diag-item diag-info">'+a+'</div>').join('')}</div>
+
+          <p class="calc-note">按<a href="https://xp.nchu.edu.cn/tzgg/content_195218" target="_blank" rel="noopener">孝彭书院 2027 届工作细则及 A2、A3 附件</a>试算。相邻位次分差和对手 A2 是假设值。实际资格、计分和名额以 2028 届公布为准。</p>`;
+      }
+
+      /* ============================================================
+       * A3 特殊学术专长计分（附件 2 认定表）
+       * A3 = 分值 × B，团体赛按证书上的成员排序取系数
+       * ============================================================ */
+      const A3 = (window.SITE_DATA || {}).a3Rule;
+      const A3_KEY = 'by_a3_v2';
+      const emptyA3 = {comp:'none',level:0,rank:1};
+      let a3sel = Local.read(A3_KEY,emptyA3);
+      if (!A3.competitions.some(c=>c.key===a3sel.comp && c.levels[a3sel.level]) || !A3.teamB.some(t=>t.rank===a3sel.rank)) a3sel = {...emptyA3};
+      const fmt = v => (Math.round(v * 100) / 100).toString();
+
+      function a3Compute() {
+        const comp = A3.competitions.find(c => c.key === a3sel.comp) || A3.competitions[0];
+        const base = comp.levels[a3sel.level] || comp.levels[0];
+        const b = (A3.teamB.find(x => x.rank === a3sel.rank) || A3.teamB[A3.teamB.length - 1]).b;
+        const raw = a3sel.comp === 'none' ? 0 : base.v * b;
+        return { comp, base, b, raw, score: Math.min(raw, A3.cap) };
+      }
+
+      function renderA3() {
+        const cur = a3Compute();
+        const comp = cur.comp;
+        if (a3sel.level >= comp.levels.length) a3sel.level = 0;
+
+        const lv = comp.levels.map((l, i) => `<option value="${i}"${i === a3sel.level ? ' selected' : ''}>${window.esc(l.t)} · ${l.v} 分</option>`).join('');
+        const rk = A3.teamB.map(x => `<option value="${x.rank}"${x.rank === a3sel.rank ? ' selected' : ''}>${window.esc(x.t)} ×${x.b}</option>`).join('');
+        const rows = comp.levels.map((l, i) => `
+          <tr${i === a3sel.level ? ' class="a3-on"' : ''}>
+            <td>${window.esc(l.t)}</td>
+            <td class="a3-base">${l.v}</td>
+            ${A3.teamB.map(x => `<td>${fmt(l.v * x.b)}</td>`).join('')}
+          </tr>`).join('');
+
+        document.getElementById('a3Panel').innerHTML = `
+          <div class="a3-head">
+            <div>
+              <h3>A3 特殊学术专长</h3>
+              <p>《${window.esc(A3.doc)}》（${window.esc(A3.unit)} · ${window.esc(A3.issued)}）· 公式 ${window.esc(A3.formula)}</p>
+            </div>
+            <div class="a3-out">
+              <span>A3 得分</span>
+              <b>${fmt(cur.score)}</b>
+              ${cur.raw > A3.cap ? `<em>原始 ${fmt(cur.raw)}，按上限 ${A3.cap} 封顶</em>` : '<em>不乘权重，直接加进综合分</em>'}
+            </div>
+          </div>
+          <div class="a3-picks">
+            <div class="gen-field">
+              <label>赛事</label>
+              <select data-a3="comp" aria-label="赛事"><option value="none">无符合条件成果 · 0 分</option>${A3.competitions.map(c => `<option value="${c.key}"${c.key === a3sel.comp ? ' selected' : ''}>${window.esc(c.name)}</option>`).join('')}</select>
+            </div>
+            <div class="gen-field">
+              <label>获奖等级</label>
+              <select data-a3="level" aria-label="获奖等级" ${a3sel.comp==="none"?"disabled":""}>${lv}</select>
+            </div>
+            <div class="gen-field">
+              <label>证书上的成员排序</label>
+              <select data-a3="rank" aria-label="成员排序" ${a3sel.comp==="none"?"disabled":""}>${rk}</select>
+            </div>
+          </div>
+          <div class="a3-matrix-wrap">
+            <table class="a3-matrix">
+              <thead><tr><th>获奖等级</th><th>分值</th>${A3.teamB.map(x => `<th>第${x.rank}${x.rank === 7 ? '+' : ''}位</th>`).join('')}</tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+            <p class="a3-cap">数字 = 分值 × B。整行高亮的是你当前档位；同一行从左到右，就是「队长」到「第七位」的落差。若本院另设 A3 上限，改 <code>a3Rule.cap</code>。</p>
+          </div>
+          <div class="a3-notes">
+            ${A3.notes.map(n => `<div class="a3-note"><b>${window.esc(n.t)}</b><span>${window.esc(n.d)}</span></div>`).join('')}
+          </div>`;
+
+        $('qA3').value = fmt(cur.score);
+        for (const el of $('a3Panel').querySelectorAll('[data-a3="rank"],[data-a3="level"]')) el.parentElement.hidden = a3sel.comp === 'none';
+        $('a3Panel').querySelector('.a3-matrix-wrap').hidden = a3sel.comp === 'none';
+      }
+
+      document.getElementById('a3Panel').addEventListener('change', e => {
+        const s = e.target.closest('select[data-a3]');
+        if (!s) return;
+        if (s.dataset.a3 === 'comp') { a3sel.comp = s.value; a3sel.level = 0; }
+        else if (s.dataset.a3 === 'level') { a3sel.level = parseInt(s.value, 10) || 0; }
+        else { a3sel.rank = parseInt(s.value, 10) || 1; }
+        if (!Local.write(A3_KEY,a3sel)) a3sel = Local.read(A3_KEY,{...emptyA3});
+        renderA3();
+        $('a3Panel').querySelector('[data-a3="'+s.dataset.a3+'"]').focus({preventScroll:true});
+      });
+
+      renderA3();
+
+      sec.addEventListener('input', e => { if (e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') compute(); });
+      sec.addEventListener('change', e => { if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox') compute(); });
+      compute();
+    })();
+
+    // 兼容旧地址，按锚点打开对应的工具或营期。
+    (function tabSwitch() {
+      const btns = Array.from(document.querySelectorAll('.tab-btn[data-tab]')); // 排除 .tab-jump 锚点
+      const panes = Array.from(document.querySelectorAll('.tab-pane'));
+      if (!btns.length || !panes.length) return;
+
+      // 外部深链 id -> 所属 tab（常驻板块的 id 不在此表，走下面的滚动逻辑）
+      const ID2TAB = {
+        secCountdown: 'countdown', prioritySection: 'priority', roadmapSection: 'roadmap',
+        policySection: 'policy',
+        uniCheckSection: 'unicheck', qualSection: 'score',
+        secComp: 'comp', secCheck: 'check',
+        backupSection: 'backup', volunteerSection: 'volunteer'
+      };
+      for (const id of ['winterBlock','campSection','campBrief','campList','campSkip','campTypes','campRhythm','otherList']) ID2TAB[id] = 'winter';
+      for (const id of ['summerPermBlock','summerSection','summerBlock','summerHistory','policyWatch']) ID2TAB[id] = 'summer';
+      const TAB_FALLBACK = {
+        winter:'winterBlock', summer:'summerPermBlock', countdown: 'secCountdown', priority: 'prioritySection', roadmap: 'roadmapSection',
+        policy: 'policySection',
+        unicheck: 'uniCheckSection', score: 'qualSection', comp: 'secComp',
+        check: 'secCheck', volunteer: 'volunteerSection', backup: 'backupSection'
+      };
+
+      function scrollToId(id) {
+        const target = document.getElementById(id);
+        if (!target) return false;
+        requestAnimationFrame(function () {
+          const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - 122);
+          if (Math.abs(window.scrollY - top) > 4) window.scrollTo({ top: top, behavior: 'instant' });
+        });
+        return true;
+      }
+
+      function activate(tab, focusId, skipScroll) {
+        btns.forEach(b => {
+          const on = b.dataset.tab === tab;
+          b.classList.toggle('active', on);
+          b.tabIndex = on ? 0 : -1;
+          b.id = 'tab-' + b.dataset.tab;
+          b.setAttribute('aria-controls','panel-' + b.dataset.tab);
+          if (on) {
+            const bar = b.parentElement;
+            bar.scrollLeft = b.offsetLeft - (bar.clientWidth-b.offsetWidth)/2;
+          }
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        panes.forEach(p => {
+          p.id ||= 'panel-' + p.dataset.pane;
+          p.setAttribute('aria-labelledby', 'tab-' + p.dataset.pane);
+          document.getElementById('tab-'+p.dataset.pane).setAttribute('aria-controls',p.id);
+          p.hidden = p.dataset.pane !== tab;
+        });
+        if (skipScroll) return;
+        const target = (focusId && document.getElementById(focusId)) ||
+                       document.getElementById(TAB_FALLBACK[tab]);
+        if (target) scrollToId(focusId || TAB_FALLBACK[tab]);
+      }
+
+      btns.forEach(b => b.addEventListener('click', function () {
+        activate(b.dataset.tab);
+        try { history.replaceState(null, '', location.pathname + location.search + '#' + b.dataset.tab); } catch (e) {}
+      }));
+
+      // 键盘左右切换（只在工具 tab 之间）
+      document.getElementById('myTabs').addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        const i = btns.findIndex(b => b.classList.contains('active'));
+        const next = btns[(i + (e.key === 'ArrowRight' ? 1 : btns.length - 1)) % btns.length];
+        next.focus(); next.click();
+      });
+
+      // 首次打开：优先按 hash 深链定位，否则显示倒计时
+      function fromHash() {
+        const h = location.hash.slice(1);
+        if (!h) return null;
+        if (btns.some(b => b.dataset.tab === h)) return { tab: h, focus: null };
+        if (ID2TAB[h]) return { tab: ID2TAB[h], focus: h };
+        return null;
+      }
+      function init() {
+        const r = fromHash();
+        const tab = r ? r.tab : 'countdown';
+        activate(tab, r ? r.focus : null, !r); // 无深链时保持页首，显示完整头部
+      }
+      function locateSchool() {
+        const name = new URLSearchParams(location.search).get('school');
+        if (name && location.hash === '#volunteer') {
+          const button = [...document.querySelectorAll('#tierBoard [data-name]')].find(el=>el.dataset.name===name);
+          if (button) showTarget(button.closest('.tier-item'));
+        }
+      }
+      init();
+      // 数据由多段脚本渲染，load 后再定位一次，避免内容未注入导致浮点错位
+      window.addEventListener('load', function () { setTimeout(() => {init();locateSchool();},60); });
+      window.addEventListener('hashchange', function () {
+        const r = fromHash();
+        activate(r?.tab || 'countdown', r?.focus);
+      });
+    })();
+
+    /* ---------------- 滚动进场：淡入 + 上移，进场后移除类，恢复卡片原生 hover 过渡 ---------------- */
+    (function reveal() {
+      if (!('IntersectionObserver' in window)) return;
+      // 只观察当前可见板块内的元素；隐藏 pane 里的元素保持默认可见，切换过来不会卡在 opacity:0
+      const els = document.querySelectorAll(
+        '.tab-pane:not([hidden]) .daily-strip, .tab-pane:not([hidden]) .section-head, ' +
+        '.tab-pane:not([hidden]) .card, .tab-pane:not([hidden]) .prio-row, ' +
+        '.tab-pane:not([hidden]) .camp-brief, .tab-pane:not([hidden]) .camp-card, ' +
+        '.tab-pane:not([hidden]) .camp-skip, .tab-pane:not([hidden]) .uni-check, ' +
+        '.tab-pane:not([hidden]) .camp-rhythm, .tab-pane:not([hidden]) .ctype, ' +
+        '.tab-pane:not([hidden]) .summer-panel, .tab-pane:not([hidden]) .sh-head, ' +
+        '.tab-pane:not([hidden]) .sh-row, .tab-pane:not([hidden]) .notice-item, ' +
+        '.daily-strip'
+      );
+      els.forEach(el => el.classList.add('rv'));
+      const io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          const el = e.target;
+          el.classList.add('rv-in');
+          io.unobserve(el);
+          /* 600ms 动画结束后摘掉 rv 类：不影响 .card 原生 hover 过渡，打印/无障碍也不受累 */
+          setTimeout(function () { el.classList.remove('rv', 'rv-in'); }, 650);
+        });
+      }, { rootMargin: '0px 0px -30px 0px' });
+      els.forEach(el => io.observe(el));
+    })();
+  </script>
+  <script src="js/backup.js"></script>
+</body>
+</html>

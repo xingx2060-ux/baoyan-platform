@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="材料成型及控制工程保研专业课自测题库：材料科学基础、金属学与热处理、材料成形原理、铸造、焊接、塑性成形与模具、材料表征共 61 题，含答案要点与考点提示，支持错题本与掌握度统计。">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#2563eb">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="专业课自测 · 保研直通车">
+  <meta property="og:description" content="材料成型及控制工程保研专业课自测题库：材料科学基础、金属学与热处理、材料成形原理、铸造、焊接、塑性成形与模具、材料表征共 61 题，含答案要点与考点提示，支持错题本与掌握度统计。">
+  <meta property="og:site_name" content="保研直通车">
+  <title>专业课自测 · 保研直通车</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/portal.css">
+</head>
+<body data-page="quiz">
+
+  <header class="site-header" id="site-header"><noscript><nav class="container fallback"><a href="index.html">首页</a> · <a href="admissions.html">招生信息</a> · <a href="camps.html">冬令营</a> · <a href="database.html">院校</a> · <a href="mentors.html">导师</a> · <a href="guide.html">攻略</a> · <a href="prep.html">面试</a> · <a href="quiz.html">自测</a> · <a href="community.html">经验</a> · <a href="my.html">我的保研</a><p>开启 JavaScript 可使用搜索、筛选和本机记录。</p></nav></noscript></header>
+  <main id="main-content">
+
+  <section class="page-hero">
+    <div class="container">
+      <h1>专业课自测</h1>
+      <p>面试攻略告诉你「考什么」，这里解决「练什么」。61 道材控核心课高频题，覆盖材料科学基础、金属学与热处理、材料成形原理、铸造、焊接、塑性成形与模具、材料表征——每题给的是<b>答题要点</b>和<b>这道题真正在考什么</b>，不是让你背标准答案。答不上来的自动进错题本，考前刷两遍就够用。</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 10px;">
+    <div class="container">
+
+      <!-- 掌握度总览 -->
+      <div class="section-head">
+        <h2>掌握度总览</h2>
+        <span class="desc" id="overallStat"></span>
+      </div>
+      <div class="quiz-stats" id="quizStats"></div>
+
+      <!-- 每日一题（按本地日期固定取一道高频题） -->
+      <div class="card" id="dailyCard" style="margin-top: 26px;"></div>
+
+      <!-- 筛选栏 -->
+      <div class="filter-bar" style="margin-top: 26px;">
+        <label for="fCourse">课程</label>
+        <select id="fCourse"><option value="">全部课程</option></select>
+        <label for="fMode">顺序</label>
+        <select id="fMode">
+          <option value="seq">按课程顺序</option>
+          <option value="rand">随机打乱</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" id="hotOnlyBtn">只刷面试高频</button>
+        <button class="btn btn-ghost btn-sm" id="wrongOnlyBtn">只刷错题</button>
+        <button class="btn btn-ghost btn-sm" id="resetBtn">清空记录</button>
+        <span class="count" id="poolCount"></span>
+      </div>
+
+      <!-- 视图切换 -->
+      <div class="tpl-tabs" id="viewTabs">
+        <button class="tpl-tab active" data-view="practice">练习模式</button>
+        <button class="tpl-tab" data-view="browse">浏览全部</button>
+        <button class="tpl-tab" data-view="wrong">错题本</button>
+      </div>
+
+      <!-- 练习模式 -->
+      <div id="practiceView">
+        <div class="progress-wrap" style="margin: 4px 0 16px;">
+          <div class="progress-bar"><div class="progress-fill" id="qProgress"></div></div>
+          <span class="desc" id="qProgressText" style="font-size:13px; color:var(--text-light); white-space:nowrap;"></span>
+        </div>
+
+        <div class="quiz-card" id="quizCard"></div>
+
+        <p class="quiz-hint">快捷键：<kbd>空格</kbd> 显示答案 / 下一题　<kbd>←</kbd> <kbd>→</kbd> 切换题目　<kbd>1</kbd> 会了　<kbd>2</kbd> 没答上</p>
+      </div>
+
+      <!-- 浏览模式 -->
+      <div id="browseView" style="display:none;">
+        <div class="vocab-toolbar">
+          <input type="text" class="search-input" id="qKey" aria-label="搜题目关键词，如「回弹」「缩孔」…" placeholder="搜题目关键词，如「回弹」「缩孔」…" style="min-width: 240px;">
+          <span class="desc" id="browseCount" style="font-size:13px; color:var(--text-light);"></span>
+        </div>
+        <div id="browseList"></div>
+      </div>
+
+      <!-- 错题本 -->
+      <div id="wrongView" style="display:none;">
+        <div class="card" style="margin-bottom:18px;">
+          <p style="font-size:14px; color:var(--text-secondary);">
+            选择「没答上」的题目会进入错题本。标记为「会了」后自动移出。
+          </p>
+          <div style="margin-top:12px;">
+            <button class="btn btn-primary btn-sm" id="practiceWrongBtn">开始刷错题 →</button>
+          </div>
+        </div>
+        <div id="wrongList"></div>
+      </div>
+
+    </div>
+  </section>
+
+  </main>
+  <footer class="site-footer" id="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/faculty.js"></script>
+  <script src="js/research.js"></script>
+  <script src="js/voices.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    const QD = window.SITE_DATA.quiz;
+    const QS = QD.questions;
+    const KEY = 'by_quiz';
+
+    /* ---------------- 状态 ---------------- */
+    let store = { known: [], wrong: [] };
+    try {
+      const raw = JSON.parse(localStorage.getItem(KEY));
+      if (Array.isArray(raw?.wrong) && Array.isArray(raw.known)) store = { known: raw.known || [], wrong: raw.wrong || [] };
+    } catch (e) {}
+
+    let course = '';
+    let pool = [];        // 当前练习题池（题目对象）
+    let pos = 0;          // 当前题在 pool 中的下标
+    let revealed = false;
+    let finished = false;
+    let wrongOnly = false;
+    let hotOnly = false;
+    let mode = 'seq';
+
+    function save() {
+      if (Local.write(KEY,store)) return true;
+      store = Local.read(KEY,{known:[],wrong:[]});
+      return false;
+    }
+
+    /* ---------------- 课程下拉 ---------------- */
+    document.getElementById('fCourse').innerHTML =
+      '<option value="">全部课程</option>' + QD.courses.map(c => `<option>${c}</option>`).join('');
+
+    /* ---------------- 掌握度总览 ---------------- */
+    function renderStats() {
+      const known = new Set(store.known);
+      let tk = 0, tt = 0;
+      document.getElementById('quizStats').innerHTML = QD.courses.map(c => {
+        const list = QS.filter(q => q.course === c);
+        const k = list.filter(q => known.has(q.id)).length;
+        tk += k; tt += list.length;
+        const pct = list.length ? Math.round(k / list.length * 100) : 0;
+        return `
+        <div class="card qstat-card">
+          <div class="qstat-top"><b>${window.esc(c)}</b><span>${k}/${list.length}</span></div>
+          <div class="progress-bar" style="height:7px;"><div class="progress-fill" style="width:${pct}%;"></div></div>
+        </div>`;
+      }).join('');
+      const pct = tt ? Math.round(tk / tt * 100) : 0;
+      document.getElementById('overallStat').textContent =
+        `已掌握 ${tk} / ${tt} 题（${pct}%）· 错题本 ${store.wrong.length} 题`;
+    }
+
+    /* ---------------- 构建题池 ---------------- */
+    function buildPool() {
+      finished = false;
+      let list = QS.filter(q => !course || q.course === course);
+      if (wrongOnly) list = list.filter(q => store.wrong.includes(q.id));
+      if (hotOnly) list = list.filter(q => q.level === '高频');
+      if (mode === 'rand') list = list.slice().sort(() => Math.random() - 0.5);
+      pool = list;
+      pos = 0;
+      revealed = false;
+      document.getElementById('poolCount').textContent =
+        wrongOnly ? `错题池 ${pool.length} 题` : `共 ${pool.length} 题${hotOnly ? '（面试高频）' : ''}`;
+      renderCard();
+    }
+
+    /* ---------------- 练习卡片 ---------------- */
+    const LEVEL_CLS = { '基础': 'badge-gray', '高频': 'badge-red', '进阶': 'badge-blue' };
+
+    function renderCard() {
+      const box = document.getElementById('quizCard');
+      const prog = document.getElementById('qProgress');
+      const ptxt = document.getElementById('qProgressText');
+
+      if (!pool.length) {
+        box.innerHTML = `<div class="empty-tip">${wrongOnly
+          ? '错题本是空的，说明你还没点过「没答上」——先去做几题吧。'
+          : '该课程下暂无题目，换一门课试试。'}</div>`;
+        prog.style.width = '0%';
+        ptxt.textContent = '';
+        return;
+      }
+
+      const q = pool[pos];
+      const known = store.known.includes(q.id);
+      const wrong = store.wrong.includes(q.id);
+      prog.style.width = ((pos) / pool.length * 100) + '%';
+      ptxt.textContent = `${pos + 1} / ${pool.length}`;
+
+      box.innerHTML = `
+        <div class="quiz-meta">
+          <span class="badge badge-blue">${window.esc(q.course)}</span>
+          <span class="badge ${LEVEL_CLS[q.level] || 'badge-gray'}">${q.level}</span>
+          ${known ? '<span class="badge badge-green">✓ 已掌握</span>' : ''}
+          ${!known && wrong ? '<span class="badge badge-red">错过</span>' : ''}
+          <span class="quiz-pos">第 ${pos + 1} / ${pool.length} 题</span>
+        </div>
+        <div class="quiz-q">${window.esc(q.q)}</div>
+
+        ${revealed ? '' : `
+        <div class="quiz-recall">
+          <b>开口之前先过一遍这个框架：</b>
+          <span>定义 / 判据 → 机理（为什么） → 影响因素 → 一个工程实例</span>
+          <small>面试时能说出前三层就是合格答案；只背结论讲不出机理，是老师最容易追问穿的地方。</small>
+        </div>`}
+
+        <div class="quiz-answer${revealed ? ' show' : ''}" id="answerBox">
+          <div class="qa-label">答案要点</div>
+          <p class="qa-text">${window.esc(q.a)}</p>
+          <div class="quiz-tip"><b>这道题真正在考：</b>${window.esc(q.tip)}</div>
+        </div>
+
+        <div class="quiz-actions">
+          ${revealed
+            ? `<button class="btn btn-ghost btn-sm" id="prevBtn" ${pos === 0 ? 'disabled' : ''}>← 上一题</button>
+               <span style="flex:1;"></span>
+               <button class="btn btn-danger-ghost btn-sm" id="missBtn">没答上</button>
+               <button class="btn btn-primary btn-sm" id="gotBtn">会了，下一题</button>`
+            : `<button class="btn btn-ghost btn-sm" id="prevBtn" ${pos === 0 ? 'disabled' : ''}>← 上一题</button>
+               <span style="flex:1;"></span>
+               <button class="btn btn-primary" id="revealBtn">显示答案（空格）</button>`}
+        </div>`;
+    }
+
+    /* ---------------- 标记与翻页 ---------------- */
+    function mark(type) {
+      const q = pool[pos];
+      if (!q) return;
+      if (type === 'known') {
+        if (!store.known.includes(q.id)) store.known.push(q.id);
+        store.wrong = store.wrong.filter(id => id !== q.id);
+      } else {
+        if (!store.wrong.includes(q.id)) store.wrong.push(q.id);
+        store.known = store.known.filter(id => id !== q.id);
+      }
+      if (!save()) return;
+      renderStats();
+      next();
+    }
+
+    function next() {
+      if (pos < pool.length - 1) { pos++; revealed = false; }
+      else {
+        finished = true;
+        revealed = false;
+        // 到最后一题：给出本轮总结
+        const box = document.getElementById('quizCard');
+        const knownN = pool.filter(q => store.known.includes(q.id)).length;
+        box.innerHTML = `
+          <div class="quiz-done">
+            <div class="qd-num">${knownN} / ${pool.length}</div>
+            <h3>本轮完成</h3>
+            <p>${knownN === pool.length
+              ? '全部掌握——这批题可以放一放了，接下来去 <a href="prep.html">练英文问答和文献朗读 →</a>，面试是两页一起考的。'
+              : `还有 ${pool.length - knownN} 题未掌握。本轮有 ${pool.filter(q=>store.wrong.includes(q.id)).length} 题在错题本中。`}</p>
+            <div style="margin-top:16px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" id="againBtn">再来一轮</button>
+              <button class="btn btn-ghost btn-sm" id="toWrongBtn">去错题本 →</button>
+            </div>
+          </div>`;
+        box.querySelector('h3').tabIndex = -1;
+        box.querySelector('h3').focus({preventScroll:true});
+        document.getElementById('qProgress').style.width = '100%';
+        document.getElementById('qProgressText').textContent = `${pool.length} / ${pool.length}`;
+        return;
+      }
+      renderCard();
+    }
+
+    /* ---------------- 事件委托 ---------------- */
+    document.getElementById('quizCard').addEventListener('click', e => {
+      const id = e.target.id;
+      if (id === 'revealBtn') { revealed = true; renderCard(); }
+      else if (id === 'gotBtn') mark('known');
+      else if (id === 'missBtn') mark('miss');
+      else if (id === 'prevBtn' && pos > 0) { pos--; revealed = false; renderCard(); }
+      else if (id === 'againBtn') { buildPool(); }
+      else if (id === 'toWrongBtn') switchView('wrong');
+    });
+
+    /* ---------------- 快捷键 ---------------- */
+    document.addEventListener('keydown', e => {
+      if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'SUMMARY', 'A'].includes(e.target.tagName)) return;
+      if (e.target.closest('button, summary, a')) return;
+      if (document.getElementById('practiceView').style.display === 'none') return;
+      if (finished || e.repeat || !pool.length) return;
+      if (e.code === 'Space' || e.key === 'Enter') {
+        e.preventDefault();
+        if (!revealed) { revealed = true; renderCard(); }
+        else mark('known');
+      } else if (e.key === 'ArrowLeft' && pos > 0) { pos--; revealed = false; renderCard(); }
+      else if (e.key === 'ArrowRight') { if (revealed) next(); else { revealed = true; renderCard(); } }
+      else if (revealed && e.key === '1') mark('known');
+      else if (revealed && e.key === '2') mark('miss');
+    });
+
+    /* ---------------- 浏览模式 ---------------- */
+    function renderBrowse() {
+      const key = document.getElementById('qKey').value.trim().toLowerCase();
+      const list = QS.filter(q => {
+        if (course && q.course !== course) return false;
+        if (key && !(q.q + q.a + q.tip + q.course).toLowerCase().includes(key)) return false;
+        return true;
+      });
+      document.getElementById('browseCount').textContent = `共 ${list.length} 题`;
+      document.getElementById('browseList').innerHTML = list.length ? list.map((q, i) => {
+        const known = store.known.includes(q.id);
+        return `
+        <details class="faq" id="q-${q.id}">
+          <summary>
+            <span style="display:flex; gap:10px; align-items:flex-start; min-width:0;">
+              <span class="badge ${LEVEL_CLS[q.level] || 'badge-gray'}" style="flex-shrink:0; margin-top:2px;">${q.level}</span>
+              <span style="min-width:0;">
+                <b style="color:var(--primary);">${window.esc(q.course)}</b>　${window.esc(q.q)}
+                ${known ? '<span class="badge badge-green" style="margin-left:6px;">✓</span>' : ''}
+              </span>
+            </span>
+          </summary>
+          <div class="detail-body" style="padding: 14px 20px 18px;">
+            <div class="qa-label">答案要点</div>
+            <p style="line-height:1.9; margin-bottom:10px;">${window.esc(q.a)}</p>
+            <div class="quiz-tip"><b>这道题真正在考：</b>${window.esc(q.tip)}</div>
+            <div style="margin-top:12px; display:flex; gap:8px;">
+              <button class="btn btn-ghost btn-sm b-known" data-id="${q.id}">标记为已掌握</button>
+              <button class="btn btn-ghost btn-sm b-wrong" data-id="${q.id}">加入错题本</button>
+            </div>
+          </div>
+        </details>`;
+      }).join('') : '<div class="empty-tip">没有匹配的题目，换个关键词试试。</div>';
+    }
+
+    document.getElementById('browseList').addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      const id = b.dataset.id;
+      if (b.classList.contains('b-known')) {
+        if (!store.known.includes(id)) store.known.push(id);
+        store.wrong = store.wrong.filter(x => x !== id);
+      } else {
+        if (!store.wrong.includes(id)) store.wrong.push(id);
+        store.known = store.known.filter(x => x !== id);
+      }
+      save(); renderStats(); renderBrowse();
+    });
+    document.getElementById('qKey').addEventListener('input', renderBrowse);
+
+    /* ---------------- 错题本 ---------------- */
+    function renderWrong() {
+      const list = QS.filter(q => store.wrong.includes(q.id));
+      document.getElementById('wrongList').innerHTML = list.length ? list.map(q => `
+        <div class="card wrong-card">
+          <div class="quiz-meta" style="margin-bottom:8px;">
+            <span class="badge badge-blue">${window.esc(q.course)}</span>
+            <span class="badge ${LEVEL_CLS[q.level] || 'badge-gray'}">${q.level}</span>
+          </div>
+          <div style="font-weight:600; font-size:14.5px; margin-bottom:8px;">${window.esc(q.q)}</div>
+          <details class="faq" style="margin-bottom:0;">
+            <summary style="padding:10px 0; font-size:13.5px; color:var(--primary);">看答案要点</summary>
+            <div class="detail-body" style="padding:0 0 6px;">
+              <p style="line-height:1.9;">${window.esc(q.a)}</p>
+              <div class="quiz-tip" style="margin-top:10px;"><b>考点：</b>${window.esc(q.tip)}</div>
+            </div>
+          </details>
+          <div style="margin-top:12px; display:flex; gap:8px;">
+            <button class="btn btn-ghost btn-sm w-known" data-id="${q.id}">这次会了（移出）</button>
+          </div>
+        </div>`).join('') : '<div class="empty-tip">错题本是空的。练习时点「没答上」的题会自动收进来。</div>';
+    }
+
+    document.getElementById('wrongList').addEventListener('click', e => {
+      const b = e.target.closest('.w-known');
+      if (!b) return;
+      const id = b.dataset.id;
+      store.wrong = store.wrong.filter(x => x !== id);
+      if (!store.known.includes(id)) store.known.push(id);
+      save(); renderStats(); renderWrong(); renderBrowse();
+    });
+
+    /* ---------------- 视图切换 ---------------- */
+    function switchView(v) {
+      ['practice', 'browse', 'wrong'].forEach(k => {
+        document.getElementById(k + 'View').style.display = k === v ? '' : 'none';
+      });
+      document.querySelectorAll('#viewTabs .tpl-tab').forEach(b =>
+        b.classList.toggle('active', b.dataset.view === v));
+      for (const el of document.querySelectorAll('#hotOnlyBtn,#wrongOnlyBtn,#fMode,[for="fMode"],#poolCount')) el.hidden = v !== 'practice';
+      for (const el of document.querySelectorAll('#fCourse,[for="fCourse"]')) el.hidden = v === 'wrong';
+      if (v === 'browse') renderBrowse();
+      if (v === 'wrong') renderWrong();
+    }
+    document.getElementById('viewTabs').addEventListener('click', e => {
+      const btn = e.target.closest('.tpl-tab');
+      if (btn) switchView(btn.dataset.view);
+    });
+
+    /* ---------------- 筛选与工具 ---------------- */
+    document.getElementById('fCourse').addEventListener('change', e => {
+      course = e.target.value;
+      buildPool();
+      if (document.getElementById('browseView').style.display !== 'none') renderBrowse();
+    });
+    document.getElementById('fMode').addEventListener('change', e => { mode = e.target.value; buildPool(); });
+
+    /* ---------------- 面试高频开关 ---------------- */
+    const hob = document.getElementById('hotOnlyBtn');
+    function setHot(on) {
+      hotOnly = on;
+      hob.textContent = hotOnly ? '只刷面试高频（已开启）' : '只刷面试高频';
+      hob.style.borderColor = hotOnly ? 'var(--danger)' : '';
+      hob.style.color = hotOnly ? 'var(--danger)' : '';
+      buildPool();
+    }
+    hob.addEventListener('click', () => setHot(!hotOnly));
+
+    /* ---------------- 每日一题 ---------------- */
+    const HF_QS = QS.filter(q => q.level === '高频');
+    function renderDaily() {
+      const d = new Date();
+      const idx = (d.getFullYear() * 372 + (d.getMonth() + 1) * 31 + d.getDate()) % HF_QS.length;
+      const q = HF_QS[idx];
+      const done = store.known.includes(q.id);
+      const box = document.getElementById('dailyCard');
+      box.innerHTML = `
+        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+          <b style="font-size:15px;">今日高频题 <span class="badge badge-red">高频</span> <small style="font-weight:500;color:var(--text-secondary);">${window.esc(q.course)}</small>${done ? '<span class="badge badge-green">已掌握</span>' : ''}</b>
+          <span style="font-size:12.5px;color:var(--text-secondary);">每天固定一道，面试前保持手感</span>
+        </div>
+        <p style="margin:10px 0 0; font-size:14.5px; line-height:1.7;"><b>${window.esc(q.q)}</b></p>
+        <div id="dailyAns" style="display:none; margin-top:10px; padding:10px 12px; background:var(--primary-light); border-radius:8px; font-size:13.5px; line-height:1.7;">${window.esc(q.a)}<div style="margin-top:6px; color:var(--text-secondary); font-size:12.5px;">${window.esc(q.tip)}</div></div>
+        <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-ghost btn-sm" id="dailyReveal">显示答案要点</button>
+          <button class="btn btn-primary btn-sm" id="dailyPractice">刷这道题 →</button>
+        </div>`;
+      box.querySelector('#dailyReveal').addEventListener('click', function () {
+        document.getElementById('dailyAns').style.display = 'block';
+        this.style.display = 'none';
+      });
+      box.querySelector('#dailyPractice').addEventListener('click', () => {
+        course = ''; hotOnly = false; wrongOnly = false;
+        document.getElementById('fCourse').value = '';
+        hob.textContent = '只刷面试高频';
+        hob.style.borderColor = ''; hob.style.color = '';
+        wob.textContent = '只刷错题';
+        wob.style.borderColor = ''; wob.style.color = '';
+        pool = [q]; pos = 0; revealed = false; finished = false;
+        document.getElementById('poolCount').textContent = '单题练习';
+        switchView('practice');
+        renderCard();
+      });
+    }
+    renderDaily();
+
+    const wob = document.getElementById('wrongOnlyBtn');
+    wob.addEventListener('click', () => {
+      wrongOnly = !wrongOnly;
+      wob.textContent = wrongOnly ? '只刷错题（已开启）' : '只刷错题';
+      wob.style.borderColor = wrongOnly ? 'var(--danger)' : '';
+      wob.style.color = wrongOnly ? 'var(--danger)' : '';
+      buildPool();
+    });
+
+    document.getElementById('practiceWrongBtn').addEventListener('click', () => {
+      setHot(false);
+      wrongOnly = true;
+      wob.textContent = '只刷错题（已开启）';
+      wob.style.borderColor = 'var(--danger)';
+      wob.style.color = 'var(--danger)';
+      course = '';
+      document.getElementById('fCourse').value = '';
+      buildPool();
+      switchView('practice');
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      if (!confirm('确定清空所有掌握记录与错题本吗？此操作不可恢复。')) return;
+      store = { known: [], wrong: [] };
+      save(); renderStats(); buildPool(); renderBrowse(); renderWrong();
+    });
+
+    /* ---------------- 初始化 ---------------- */
+    renderStats();
+    buildPool();
+
+    // 搜索深链：quiz.html#q-q12 → 打开浏览模式并展开这道题
+    // 面试深链：quiz.html#highfreq → 直达"只刷面试高频"练习（prep 页跳转入口）
+    function openFromHash() {
+      if (/^#highfreq$/.test(location.hash)) { switchView('practice'); setHot(true); return; }
+      const m = /^#q-(.+)$/.exec(location.hash);
+      if (!m) return;
+      course = ''; document.getElementById('fCourse').value = '';
+      document.getElementById('qKey').value = ''; buildPool();
+      switchView('browse');
+      const el = document.getElementById('q-' + m[1]);
+      if (!el) {showTarget(null); return;}
+      el.open = true;
+      el.scrollIntoView({ block: 'center' });
+    }
+    openFromHash();
+    window.addEventListener('hashchange', openFromHash);
+  </script>
+</body>
+</html>

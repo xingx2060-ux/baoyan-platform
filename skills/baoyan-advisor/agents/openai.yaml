@@ -1,0 +1,10 @@
+interface:
+  display_name: "保研直通车"
+  short_description: "核对推免与冬夏令营通知，按院系、研究方向、论文和学生评价查找导师"
+  icon_small: "./assets/logo.svg"
+  icon_large: "./assets/logo.svg"
+  brand_color: "#1955E6"
+  default_prompt: "使用 $baoyan-advisor 按我的研究兴趣查找导师，列出近年论文、可核验的学生反馈来源和待确认的招生信息。"
+
+policy:
+  allow_implicit_invocation: true

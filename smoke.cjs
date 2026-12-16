@@ -1,0 +1,350 @@
+// 可选回归测试。node smoke.cjs [发布目录]。使用新的 Chrome 上下文，不打开外部链接。
+const fs = require('node:fs');
+const path = require('node:path');
+const http = require('node:http');
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const root = path.resolve(process.argv[2] || __dirname);
+const pages = ['index','admissions','camps','database','mentors','guide','quiz','prep','community','my'].map(p=>p+'.html');
+const types = {html:'text/html',js:'text/javascript',css:'text/css',svg:'image/svg+xml'};
+const server = http.createServer((req,res)=>{
+  const file = req.url.slice(1).split('?')[0] || 'index.html';
+  if (!pages.includes(file) && !/^(?:favicon\.svg|css\/campus\.svg|(?:js|css)\/[a-z-]+(?:\.[a-f0-9]+)?\.(?:js|css))$/.test(file)) {
+    return res.writeHead(404).end();
+  }
+  fs.readFile(path.join(root,file),(e,data)=>{
+    if (e) return res.writeHead(404).end();
+    res.setHeader('Content-Type',types[file.split('.').pop()]+'; charset=utf-8');
+    res.end(data);
+  });
+});
+async function run() {
+  const browser = await chromium.launch({channel:'chrome',headless:true});
+  try {
+    await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+    const base = 'http://127.0.0.1:'+server.address().port+'/';
+    const ctx = await browser.newContext({timezoneId:'Asia/Shanghai',locale:'zh-CN',reducedMotion:'reduce'});
+    const page = await ctx.newPage();
+    const errors = [];
+    const open = name=>page.goto(base+name);
+    const click = sel=>page.locator(sel).first().click();
+    page.setDefaultTimeout(5000);
+    page.on('pageerror',err=>errors.push(err.message));
+    page.on('response',r=>{if (r.status()>=400) errors.push(r.url())});
+    for (const file of pages) {
+      await open(file);
+      assert.equal(await page.locator('main').count(),1,file);
+      assert.equal(await page.locator('main h1').count(),1,file);
+      const invalid = await page.evaluate(pages=>Array.from(document.links).filter(a=>
+        a.origin===location.origin && (!pages.includes(a.pathname.slice(1)) || !a.getAttribute('href') ||
+        a.getAttribute('href')==='#')).map(a=>a.href),pages);
+      assert.deepEqual(invalid,[],file);
+      for (const width of [1440,1081,1024,901,768,390,360,320]) {
+        await page.setViewportSize({width,height:width<500?844:900});
+        const overflow = await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth);
+        assert.equal(overflow,0,file+' at '+width);
+      }
+    }
+    const noScript = await browser.newContext({javaScriptEnabled:false});
+    const fallback = await noScript.newPage();
+    for (const file of pages) {
+      await fallback.goto(base+file);
+      assert.equal(await fallback.locator('main').count(),1,file);
+      assert.equal(await fallback.locator('header a').count(),pages.length,file);
+    }
+    await noScript.close();
+    await open('index.html');
+    for (const group of ['#topics','#directionTabs']) {
+      for (const b of await page.locator(group+' button').all()) {
+        await b.click();
+        assert.equal(await b.getAttribute('aria-pressed'),'true');
+      }
+    }
+    await click('#gpa');
+    const fields = page.locator('.course-fields input[type=number]');
+    for (const [i,v] of ['3','4','2','2.5'].entries()) await fields.nth(i).fill(v);
+    assert.match(await page.innerText('#gpaResult'),/3\.400/);
+    await fields.first().fill('-1');
+    assert.match(await page.innerText('#gpaResult'),/大于/);
+    await page.keyboard.press('Escape');
+    await page.fill('#globalSearch','哈工大');
+    await click('.hero-search button');
+    await click('#gsResults .gs-item');
+    await page.waitForSelector('#drawerBody #joinTier');
+    assert.match(await page.innerText('.drawer-head'),/哈尔滨工业大学/);
+    await click('#joinTier');
+    await page.waitForSelector('.mini-tier');
+    await click('.mini-tier');
+    await page.reload();
+    await page.waitForSelector('.tier-clear');
+    // 手机端冬令营直达、组合检索、筛选恢复与清空。
+    await open('index.html');
+    await click('.mobile-winter');
+    await page.fill('#campQuery','光机所 成绩单');
+    assert.ok(await page.locator('.plan-row').count() >= 1);
+    await page.reload();
+    assert.equal(await page.inputValue('#campQuery'),'光机所 成绩单');
+    await page.fill('#campQuery','无匹配的项目名称');
+    assert.ok(await page.isVisible('#planEmpty'));
+    await click('#campReset');
+    assert.equal(await page.locator('.plan-row').count(),await page.evaluate(()=>SITE_DATA.policy.camps.filter(c=>c.kind!=='other').length));
+
+    // 桌面全站检索、院校反查、选中论文、年份筛选、联系人与套磁草稿。
+    await page.setViewportSize({width:1280,height:900});
+    await open('index.html');
+    assert.ok(await page.isVisible('#mainNav>a[href="camps.html"]'));
+    assert.ok(await page.isVisible('#mainNav>a[href="mentors.html"]'));
+    await page.fill('#globalSearch','光机所 成绩单');
+    await click('#gsResults .gs-winter');
+    await page.waitForSelector('.plan-row.target-record');
+    assert.match(await page.innerText('.plan-row.target-record'),/成绩单/);
+    await open('index.html');
+    await page.fill('#globalSearch','浙工大');
+    await click('#gsResults .gs-scopes button:has-text("论文")');
+    assert.ok(await page.locator('#gsResults .gs-paper').count() >= 1);
+    assert.equal(await page.locator('#gsResults .gs-item:not(.gs-paper)').count(),0);
+    await click('#gsResults .gs-more');
+    assert.ok(await page.locator('#gsResults .gs-item').count()>12);
+    await page.fill('#globalSearch','浙工大氢脆');
+    await page.waitForSelector('#gsResults .gs-paper');
+    const article = await page.locator('#gsResults .gs-paper b').last().textContent();
+    await page.locator('#gsResults .gs-paper').last().click();
+    await page.waitForSelector('#mentorGrid .selected-work');
+    assert.equal(await page.textContent('.selected-work strong'),article);
+    assert.equal(await page.inputValue('#mKey'),'周成双');
+    await click('.selected-work .copy-paper');
+    await page.waitForSelector('.selected-work button:has-text("已复制")');
+    await click('#mClear');
+    await page.fill('#mKey','https://doi.org/10.1016/j.addma.2026.105339');
+    assert.match(await page.innerText('#mentorGrid h3'),/林鑫/);
+    assert.equal(await page.locator('#mentorGrid .paper-citation').count(),1);
+    await click('#mClear');
+    await page.selectOption('#mYear','2025');
+    assert.ok(await page.locator('.paper-citation').count()>0);
+    assert.ok((await page.locator('.paper-citation span').allTextContents()).every(t=>t.includes('2025')));
+    await click('#mNext');
+    const firstCard = await page.innerText('#mentorGrid h3');
+    await page.reload();
+    assert.equal(await page.inputValue('#mYear'),'2025');
+    assert.equal(await page.innerText('#mentorGrid h3'),firstCard);
+    await click('.research-quick button:has-text("深大")');
+    assert.match(await page.innerText('#mentorGrid'),/孙刚/);
+    await click('#mentorGrid .add-magnet');
+    await page.reload();
+    assert.equal(await page.innerText('#savedTotal'),'1');
+    await click('#mentorGrid .use-mentor');
+    assert.equal(await page.inputValue('#genSchool'),'深圳大学');
+    await open('database.html');
+    await page.fill('#fKey','周成双');
+    await click('#schoolBody .s-name-link');
+    await page.waitForSelector('#drawerBody .mentor-mini');
+    assert.match(await page.innerText('#drawerBody .mentor-mini'),/周成双/);
+    await click('#drawerBody .mentor-mini a:has-text("篇论文")');
+    await page.waitForSelector('#mentorGrid .paper-citation');
+    assert.match(await page.innerText('#mentorGrid'),/氢脆/);
+
+    await click('#mentorGrid .same-school');
+    await page.waitForURL(url => url.searchParams.get('school') === '浙江工业大学');
+    await page.waitForSelector('#mentorGrid article');
+    assert.equal(await page.inputValue('#mSchool'),'浙江工业大学');
+    assert.equal(await page.inputValue('#mKey'),'');
+    assert.ok(await page.locator('#mentorGrid article').count()>1);
+    // 选校后同步院系，逐校检查人数与院系选项；旧档案保留独立入口。
+    await click('#mClear');
+    const coverage = await page.evaluate(() => {
+      const school = document.getElementById('mSchool');
+      const unit = document.getElementById('mUnit');
+      const check = (field,value,expected) => {
+        field.value = value;
+        field.dispatchEvent(new Event('change',{bubbles:true}));
+        const count = Number(document.getElementById('mCount').textContent.match(/\d+/)[0]);
+        if (count !== expected || field.value !== value) throw Error('筛选人数错误 ' + school.value + ' ' + unit.value);
+      };
+      let options = 0, total = 0;
+      for (const [name,record] of Object.entries(SITE_DATA.schoolExtra)) {
+        const people = record.mentors || [];
+        if (!people.length) continue;
+        check(school,name,people.length);
+        const counts = new Map();
+        const additions = new Set(people.filter(m=>m.facultyAddedAt && m.unit).map(m=>m.unit.split(' · ')[0]));
+        if (!people.some(m=>m.facultyAddedAt)) throw Error('本次未增补 ' + name);
+        for (const m of people) {
+          const label = m.unit?.split(' · ')[0] || '未细分院系';
+          if (m.unit && !additions.has(label)) throw Error('未覆盖原院系 ' + name + ' ' + label);
+          counts.set(label,1 + (counts.get(label) || 0));
+        }
+        if (unit.value || unit.options.length !== counts.size+1) throw Error('院系选项不匹配 ' + name);
+        for (const [label,count] of counts) check(unit,label,count);
+        total += people.length;
+        options += counts.size;
+      }
+      return {total,options,schools:school.options.length - 1};
+    });
+    console.log('导师筛选校验',coverage);
+    await open('mentors.html?state=email');
+    assert.ok(await page.isChecked('#mEmail'));
+    await page.selectOption('#mState','expanded');
+    await page.selectOption('#mOrder','year');
+    const count = await page.evaluate(() => {
+      const all = Object.values(SITE_DATA.schoolExtra).flatMap(s=>s.mentors || []);
+      const newest = all.map(m=>m.facultyAddedAt || '').sort().pop();
+      return all.filter(m=>m.facultyAddedAt===newest && m.email).length;
+    });
+    assert.ok((await page.innerText('#mCount')).startsWith('共 ' + count + ' 位'));
+    const years = await page.locator('.mentor-research summary span').allTextContents();
+    assert.ok(years.length && years[0].endsWith('2026'));
+    await page.selectOption('#pageNumber','3');
+    await page.reload();
+    assert.equal(await page.inputValue('#pageNumber'),'3');
+    assert.equal(await page.inputValue('#mOrder'),'year');
+    assert.ok(await page.isChecked('#mEmail'));
+    await page.fill('#mKey','没有匹配的关键词');
+    assert.ok(await page.isVisible('#mEmpty'));
+    await click('#mApplied [data-clear="mKey"]');
+    assert.equal(await page.inputValue('#pageNumber'),'1');
+    assert.equal(await page.inputValue('#mState'),'expanded');
+    await page.fill('#mKey','王晓东 120986');
+    assert.match(await page.innerText('#mentorGrid'),/Dual-tube/);
+    await click('#mentorGrid .mentor-platform a');
+    await page.waitForSelector('#mentorGrid article:nth-child(2)');
+    assert.equal(await page.inputValue('#mUnit'),'材料科学与光电技术学院');
+    assert.equal(await page.inputValue('#mSchool'),'中国科学院大学');
+    assert.ok(!await page.isChecked('#mEmail'));
+    await page.setViewportSize({width:320,height:740});
+    assert.ok(!await page.isVisible('.research-quick'));
+    await click('#mClear');
+    assert.ok(await page.isVisible('.research-quick'));
+    await page.selectOption('#mState','expanded');
+    await page.check('#mEmail');
+    await page.selectOption('#mOrder','school');
+    await page.selectOption('#pageNumber','2');
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
+    assert.ok(await page.evaluate(()=>document.querySelector('#mentorGrid').getBoundingClientRect().top < innerHeight / 2));
+    await page.setViewportSize({width:1280,height:900});
+    await open('database.html?m=' + encodeURIComponent('复旦大学'));
+    await click('.more-faculty summary');
+    assert.ok(await page.locator('.more-faculty .mentor-mini:visible').count()>0);
+    await click('.unit-links a:has-text("化学系")');
+    await page.waitForSelector('#mentorGrid article');
+    assert.equal(await page.inputValue('#mSchool'),'复旦大学');
+    assert.equal(await page.inputValue('#mUnit'),'化学系');
+    await page.selectOption('#mState','reviewed');
+    await page.fill('#mKey','纳米');
+    await page.reload();
+    assert.equal(await page.inputValue('#mUnit'),'化学系');
+    assert.equal(await page.inputValue('#mState'),'reviewed');
+    assert.equal(await page.inputValue('#mKey'),'纳米');
+    assert.match(await page.innerText('#mentorGrid'),/李晓民/);
+    await page.selectOption('#mSchool','大连交通大学');
+    assert.equal(await page.inputValue('#mUnit'),'');
+    await click('#mClear');
+    assert.equal(await page.inputValue('#mState'),'');
+    assert.equal(await page.inputValue('#mSchool'),'');
+    for (const [alias,name] of [['北大','北京大学'],['北师大','北京师范大学'],['西北大','西北大学']]) {
+      await page.fill('#mKey',alias);
+      const expected = await page.evaluate(s => window.SITE_DATA.schoolExtra[s].mentors.length,name);
+      assert.ok(expected > 0 && (await page.innerText('#mCount')).startsWith('共 ' + expected + ' 位'),alias);
+      const platforms = await page.locator('#mentorGrid .mentor-platform').allTextContents();
+      assert.ok(platforms.length && platforms.every(t => t.startsWith(name)),alias);
+    }
+    await page.fill('#mKey','华东师大陈缙泉');
+    assert.equal(await page.locator('#mentorGrid article').count(),1);
+    assert.match(await page.innerText('#mentorGrid'),/Unravel Excited State Chirality/);
+    await page.fill('#mKey','张旭');
+    assert.equal(await page.locator('#mentorGrid article').count(),2);
+    await page.selectOption('#mState','reviewed');
+    assert.equal(await page.locator('#mentorGrid article').count(),1);
+    assert.match(await page.innerText('#mentorGrid'),/大连交通大学/);
+    await click('#mClear');
+    await page.fill('#mKey','大连交通大学 张吉亮');
+    assert.match(await page.innerText('#mentorGrid'),/博士招生目录/);
+    await click('#mentorGrid .add-magnet');
+    await page.reload();
+    assert.equal(await page.innerText('#savedTotal'),'2');
+    await click('#mentorGrid .use-mentor');
+    assert.match(await page.inputValue('#genPlatform'),/锂离子电池/);
+    await open('index.html');
+    await page.fill('#globalSearch','南开大学王余');
+    await click('#gsResults .gs-item:has-text("王余")');
+    await page.waitForSelector('#mentorGrid .paper-citation',{state:'attached'});
+    assert.equal(await page.locator('#mentorGrid article').count(),1);
+    assert.match(await page.innerText('#mentorGrid'),/ethylene carbonate/i);
+    assert.ok(await page.isVisible('.voice-missing'));
+    await open('index.html');
+    await page.fill('#globalSearch','清华 张政军 学生评价');
+    await click('#gsResults .gs-item:has-text("张政军")');
+    await page.waitForSelector('.student-voices[open] blockquote');
+    assert.match(await page.innerText('.student-voices'),/王玉泉/);
+    assert.match(await page.innerText('.student-voices'),/原页未标日期/);
+    assert.equal(await page.locator('.voice-origin a').first().getAttribute('href'),'https://www.mse.tsinghua.edu.cn/info/1051/1732.htm');
+    await open('database.html');
+    await page.fill('#fKey','复旦 赵东元 学生评价');
+    await click('#schoolBody .s-name-link');
+    await click('.mentor-mini:has-text("赵东元") .voice-link');
+    await page.waitForSelector('.student-voices[open] li');
+    assert.equal(await page.locator('.student-voices li').count(),3);
+    assert.equal(await page.locator('.student-voices li:has-text("李伟") blockquote').count(),0);
+    await page.setViewportSize({width:320,height:740});
+    await open('mentors.html?voices=all');
+    for (const mode of ['all','named']) {
+      await page.selectOption('#mVoices',mode);
+      await page.reload();
+      assert.equal(await page.inputValue('#mVoices'),mode);
+      const checked = await page.evaluate(mode => {
+        const all = Object.entries(SITE_DATA.schoolExtra).flatMap(([school,s]) =>
+          (s.mentors || []).flatMap(m => (m.voices || []).filter(v=>mode==='all'||v.student)
+            .map(v => [school,m.name,v.student || '原文未署名',v.url,v.quote || ''])));
+        const shown = [];
+        const pages = document.getElementById('pageNumber').options.length;
+        for (let n=0; n<pages; n++) {
+          if (n) document.getElementById('mNext').click();
+          if (document.documentElement.scrollWidth > innerWidth) throw Error('评价页横向溢出');
+          for (const li of document.querySelectorAll('#mentorGrid .student-voices[open] li')) {
+            const card = li.closest('article');
+            shown.push([card.querySelector('.mentor-platform').textContent.split(' · ')[0],
+              card.querySelector('h3').firstChild.textContent.trim(),li.querySelector('strong').textContent,
+              li.querySelector('a').getAttribute('href'),li.querySelector('blockquote')?.textContent.slice(1,-1) || '']);
+          }
+        }
+        return {shown:shown.sort(),expected:all.sort()};
+      },mode);
+      assert.ok(checked.expected.length>0);
+      assert.deepEqual(checked.shown,checked.expected);
+      assert.ok((await page.innerText('#mCount')).includes(checked.shown.length + ' 条学生评价'));
+      console.log('学生评价与出处核对',mode,checked.shown.length);
+    }
+    await click('#mClear');
+    assert.equal(await page.inputValue('#mVoices'),'');
+    await page.setViewportSize({width:1280,height:900});
+    await open('my.html#score');
+    assert.equal(await page.inputValue('#qA3'),'0');
+    for (const [id,v] of Object.entries({qA1:85,qRank:3,qSize:40,qQuota:40})) await page.fill('#'+id,String(v));
+    assert.match(await page.innerText('.calc-verdict'),/名额已覆盖/);
+    await page.fill('#qRank','41');
+    assert.match(await page.innerText('.calc-verdict'),/不能超过/);
+    await open('admissions.html');
+    assert.equal(await page.evaluate(()=>SITE_DATA.notices.some(n=>!n.verified && (noticeInfo(n).active || noticeInfo(n).date))),false);
+    if (process.argv[2]) {
+      assert.equal(await page.evaluate(()=>SITE_DATA.notices.some(n=>!n.verified && n.deadline)),false);
+    }
+    const deadline = '2027-01-10';
+    await page.clock.setFixedTime(new Date(deadline+'T16:59:00+08:00'));
+    assert.equal(await page.evaluate(d=>deadlineStatus(d,'17:00').days,deadline),0);
+    await page.clock.setFixedTime(new Date(deadline+'T17:00:00+08:00'));
+    assert.equal(await page.evaluate(d=>deadlineStatus(d,'17:00').text,deadline),'已截止');
+    await open('camps.html');
+    assert.equal(await page.evaluate(()=>SITE_DATA.policy.camps.some(c=>campInfo(c).uncertain && campInfo(c).apply)),false);
+    await open('quiz.html');
+    await click('#dailyPractice');
+    await click('#revealBtn');
+    await click('#missBtn');
+    await page.keyboard.press('Space');
+    assert.match(await page.innerText('#overallStat'),/错题本 1 题/);
+    assert.deepEqual(errors,[]);
+    console.log('通过 10 页 × 8 档宽度、内部链接、首页、分类搜索、冬令营、逐校院系筛选、同名导师、论文、志愿、计分、截止时刻及错题回归。');
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+run().catch(e=>{console.error(e);process.exitCode=1;});

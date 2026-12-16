@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="保研英文面试包与文书模板：英文自我介绍三版、高频英文问答、材控专业英语词汇卡、简历/个人陈述/推荐信模板，一键复制。">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#2563eb">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="面试文书 · 保研直通车">
+  <meta property="og:description" content="保研英文面试包与文书模板：英文自我介绍三版、高频英文问答、材控专业英语词汇卡、简历/个人陈述/推荐信模板，一键复制。">
+  <meta property="og:site_name" content="保研直通车">
+  <title>面试文书 · 保研直通车</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/portal.css">
+</head>
+<body data-page="prep">
+
+  <header class="site-header" id="site-header"><noscript><nav class="container fallback"><a href="index.html">首页</a> · <a href="admissions.html">招生信息</a> · <a href="camps.html">冬令营</a> · <a href="database.html">院校</a> · <a href="mentors.html">导师</a> · <a href="guide.html">攻略</a> · <a href="prep.html">面试</a> · <a href="quiz.html">自测</a> · <a href="community.html">经验</a> · <a href="my.html">我的保研</a><p>开启 JavaScript 可使用搜索、筛选和本机记录。</p></nav></noscript></header>
+  <main id="main-content">
+
+  <section class="page-hero">
+    <div class="container">
+      <h1>面试文书</h1>
+      <p>英文面试是材控保研最容易临时抱佛脚、也最容易拉开差距的环节。自我介绍三套模板、12 道高频英文问答、58 个方向专业词汇，加上简历与个人陈述模板——全部支持一键复制，改成你的就能用。</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 10px;">
+    <div class="container">
+
+      <!-- 英文自我介绍 -->
+      <div class="section-head">
+        <h2>英文自我介绍（1.5–2 分钟）</h2>
+        <span class="desc">选与你经历匹配的一版，替换括号内容后读熟——不要背稿，要「讲」稿</span>
+      </div>
+      <div class="tpl-tabs" id="introTabs"></div>
+      <div class="card">
+        <div class="gen-output-head">
+          <h3 id="introName"></h3>
+          <button class="btn btn-ghost btn-sm copy-btn" data-target="introText">一键复制</button>
+        </div>
+        <div class="gen-output tpl-output" id="introText" style="min-height: 0;"></div>
+      </div>
+
+      <!-- 高频英文问答 -->
+      <div class="section-head" style="margin-top: 48px;">
+        <h2>高频英文问答（12 题）</h2>
+        <span class="desc">点开看回答框架与示例句；框架比答案重要——换成你自己的经历</span>
+      </div>
+      <div id="qaList"></div>
+
+      <div class="card" style="margin-top:18px; border-left:4px solid var(--primary); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+        <p style="margin:0; font-size:14px; line-height:1.7;">🇨🇳 英文问答只是面试的一半——<b>中文专业课问答</b>才是拉开差距的地方。专业课高频 30 问（材料科学基础 / 成形原理 / 铸锻焊 / 表征）在题库页集中练，含答题要点与考点提示。</p>
+        <a class="btn btn-primary btn-sm" href="quiz.html#highfreq" style="flex-shrink:0; text-decoration:none;">去刷中文高频 30 问 →</a>
+      </div>
+
+      <!-- 文献朗读翻译 -->
+      <div class="section-head" style="margin-top: 48px;">
+        <h2>文献朗读翻译环节：五招应对</h2>
+        <span class="desc">清北复交等校常见环节，考前两周练起来</span>
+      </div>
+      <div class="card">
+        <ol class="reading-tips" id="readingTips"></ol>
+      </div>
+
+      <!-- 专业词汇 -->
+      <div class="section-head" style="margin-top: 48px;">
+        <h2>材控专业英语词汇卡（58 词）</h2>
+        <span class="desc">点卡片可只看中文回忆英文</span>
+      </div>
+      <div class="vocab-toolbar">
+        <input type="text" class="search-input" id="vocabKey" aria-label="搜索词汇（中/英文）…" placeholder="搜索词汇（中/英文）…" style="min-width: 240px;">
+        <button class="btn btn-ghost btn-sm" id="vocabToggle">遮住英文自测</button>
+      </div>
+      <div id="vocabGroups"></div>
+
+      <!-- 文书模板 -->
+      <div class="section-head" style="margin-top: 48px;">
+        <h2>文书模板</h2>
+        <span class="desc">简历 / 个人陈述 / 推荐信，复制后替换括号内容</span>
+      </div>
+      <div class="tpl-tabs" id="docTabs"></div>
+      <div class="card">
+        <div class="gen-output-head">
+          <h3 id="docName"></h3>
+          <button class="btn btn-ghost btn-sm copy-btn" data-target="docText">一键复制</button>
+        </div>
+        <p class="tpl-note" id="docNote"></p>
+        <div class="gen-output tpl-output" id="docText"></div>
+      </div>
+
+    </div>
+  </section>
+
+  </main>
+  <footer class="site-footer" id="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/faculty.js"></script>
+  <script src="js/research.js"></script>
+  <script src="js/voices.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    const PREP = window.SITE_DATA.prep;
+
+    /* ---------------- 模板切换（自我介绍 & 文书共用逻辑） ---------------- */
+    function setupTabs(tabsId, items, onPick) {
+      const tabs = document.getElementById(tabsId);
+      tabs.innerHTML = items.map((it, i) =>
+        `<button class="tpl-tab${i === 0 ? ' active' : ''}" data-i="${i}">${it.name.split('（')[0]}</button>`).join('');
+      tabs.addEventListener('click', e => {
+        const btn = e.target.closest('.tpl-tab');
+        if (!btn) return;
+        tabs.querySelectorAll('.tpl-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        onPick(items[+btn.dataset.i]);
+      });
+      onPick(items[0]);
+    }
+
+    setupTabs('introTabs', PREP.intros, t => {
+      document.getElementById('introName').textContent = t.name;
+      document.getElementById('introText').textContent = t.text;
+    });
+
+    setupTabs('docTabs', PREP.docTemplates, t => {
+      document.getElementById('docName').textContent = t.name;
+      document.getElementById('docNote').textContent = t.note;
+      document.getElementById('docText').textContent = t.text;
+    });
+
+    /* ---------------- 复制 ---------------- */
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', () => copyContent(btn,document.getElementById(btn.dataset.target)));
+    });
+
+    /* ---------------- 高频问答 ---------------- */
+    document.getElementById('qaList').innerHTML = PREP.qa.map((item, i) => `
+      <details class="faq">
+        <summary><span><b style="color:var(--primary)">Q${i + 1}.</b> ${window.esc(item.q)}</span></summary>
+        <div class="detail-body" style="padding: 14px 20px 16px;">
+          <p style="margin-bottom: 8px;"><b>回答框架：</b>${window.esc(item.frame)}</p>
+          <p style="background:#f8fafc; border-radius:8px; padding:10px 14px;"><b>示例句：</b><i>${window.esc(item.sample)}</i></p>
+        </div>
+      </details>`).join('');
+
+    /* ---------------- 朗读技巧 ---------------- */
+    document.getElementById('readingTips').innerHTML = PREP.readingTips
+      .map(t => `<li>${window.esc(t)}</li>`).join('');
+
+    /* ---------------- 词汇卡 ---------------- */
+    let hideEn = false;
+    function renderVocab() {
+      const key = document.getElementById('vocabKey').value.trim().toLowerCase();
+      document.getElementById('vocabGroups').innerHTML = PREP.vocab.map(g => {
+        const words = g.words.filter(([en, zh]) =>
+          !key || en.toLowerCase().includes(key) || zh.includes(key));
+        if (!words.length) return '';
+        return `
+        <div class="vocab-group">
+          <h3>${window.esc(g.group)} <small>${words.length} 词</small></h3>
+          <div class="vocab-grid">
+            ${words.map(([en, zh]) => `
+              <button type="button" class="vocab-card">
+                <span class="v-en${hideEn ? ' hidden-en' : ''}">${window.esc(en)}</span>
+                <span class="v-zh">${window.esc(zh)}</span>
+              </button>`).join('')}
+          </div>
+        </div>`;
+      }).join('') || '<div class="empty-tip">没有匹配的词汇。</div>';
+    }
+    document.getElementById('vocabKey').addEventListener('input', renderVocab);
+    document.getElementById('vocabToggle').addEventListener('click', e => {
+      hideEn = !hideEn;
+      e.target.textContent = hideEn ? '显示英文' : '遮住英文自测';
+      renderVocab();
+    });
+    // 点卡片可临时显示被遮住的英文
+    document.getElementById('vocabGroups').addEventListener('click', e => {
+      const en = e.target.closest('.vocab-card')?.querySelector('.v-en');
+      if (en && en.classList.contains('hidden-en')) en.classList.remove('hidden-en');
+    });
+    renderVocab();
+  </script>
+</body>
+</html>

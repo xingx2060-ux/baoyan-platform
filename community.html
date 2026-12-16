@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="材控保研复盘案例，供准备材料和面试参考。案例未附原始投稿，具体条件请查院系当届通知。">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#2563eb">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="经验分享 · 保研直通车">
+  <meta property="og:description" content="材控保研复盘案例，供准备材料和面试参考。案例未附原始投稿，具体条件请查院系当届通知。">
+  <meta property="og:site_name" content="保研直通车">
+  <title>经验分享 · 保研直通车</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/portal.css">
+</head>
+<body data-page="community">
+
+  <header class="site-header" id="site-header"><noscript><nav class="container fallback"><a href="index.html">首页</a> · <a href="admissions.html">招生信息</a> · <a href="camps.html">冬令营</a> · <a href="database.html">院校</a> · <a href="mentors.html">导师</a> · <a href="guide.html">攻略</a> · <a href="prep.html">面试</a> · <a href="quiz.html">自测</a> · <a href="community.html">经验</a> · <a href="my.html">我的保研</a><p>开启 JavaScript 可使用搜索、筛选和本机记录。</p></nav></noscript></header>
+  <main id="main-content">
+
+  <section class="page-hero">
+    <div class="container">
+      <h1>经验分享</h1>
+      <p>站内经验案例未附可核对的原始投稿。可参考其中的备考和复盘方法，院校门槛与考核以当届公告为准。</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 10px;">
+    <div class="container">
+
+      <div class="filter-bar">
+        <label for="fTag">标签</label>
+        <select id="fTag"><option value="">全部</option></select>
+        <input type="text" id="fKey" aria-label="搜索标题 / 关键词…" placeholder="搜索标题 / 关键词…">
+        <span class="count" id="fCount"></span>
+      </div>
+
+      <div class="grid grid-3" id="postGrid"></div>
+      <div class="empty-tip" id="emptyTip" style="display:none;">没有匹配的经验帖。</div>
+
+    </div>
+  </section>
+
+  <!-- 阅读模态框 -->
+  <div class="modal-mask" id="modalMask">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+      <button class="modal-close" id="modalClose" aria-label="关闭">✕</button>
+      <h2 id="mTitle"></h2>
+      <div class="post-meta" id="mMeta"></div>
+      <div class="post-body" id="mBody"></div>
+    </div>
+  </div>
+
+  </main>
+  <footer class="site-footer" id="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/faculty.js"></script>
+  <script src="js/research.js"></script>
+  <script src="js/voices.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    const D = window.SITE_DATA;
+
+    // 标签筛选
+    const tagSel = document.getElementById('fTag');
+    [...new Set(D.posts.flatMap(p => p.tags))].forEach(t => {
+      const o = document.createElement('option'); o.value = t; o.textContent = t; tagSel.appendChild(o);
+    });
+
+    function render() {
+      const tag = tagSel.value;
+      const key = document.getElementById('fKey').value.trim().toLowerCase();
+      const list = D.posts.filter(p => {
+        if (tag && !p.tags.includes(tag)) return false;
+        if (key && !(p.title + p.summary + p.author + p.from + p.to).toLowerCase().includes(key)) return false;
+        return true;
+      });
+      document.getElementById('fCount').textContent = `共 ${list.length} 篇`;
+      document.getElementById('emptyTip').style.display = list.length ? 'none' : 'block';
+
+      document.getElementById('postGrid').innerHTML = list.map(p => `
+        <a class="card post-card" href="community.html?id=${encodeURIComponent(p.id)}" onclick="openPost('${p.id}');return false;">
+          <div class="post-meta">
+            <span class="badge badge-gray">案例参考</span>
+          </div>
+          <h3>${window.esc(p.title)}</h3>
+          <div class="path">${window.esc(p.from)}<span class="arrow">→</span><b>${window.esc(p.to)}</b></div>
+          <p class="summary">${window.esc(p.summary)}</p>
+          <div class="badges" style="margin-top:12px;">
+            ${p.tags.map(t => `<span class="badge badge-blue">${window.esc(t)}</span>`).join('')}
+          </div>
+        </a>`).join('');
+    }
+
+    // 全文模态框：正文里以「一、二、三」开头的行渲染为小标题
+    window.openPost = function (id) {
+      const p = D.posts.find(x => x.id === id);
+      if (!p) {showTarget(null); return;}
+      setQuery({id});
+      document.title = p.title + ' · 保研直通车';
+      document.getElementById('mTitle').textContent = p.title;
+      document.getElementById('mMeta').innerHTML = `
+        <span class="avatar" style="width:28px;height:28px;font-size:13px;">${window.esc(p.author[0])}</span>
+        <span>${window.esc(p.author)}</span>
+        <span>·</span><span>${window.esc(p.from)} → ${window.esc(p.to)}</span>
+        <span>·</span><span>${p.date}</span>`;
+      document.getElementById('mBody').innerHTML = p.content.split('\n').filter(l => l.trim()).map(line => {
+        const t = line.trim();
+        return /^[一二三四五六七八九十]+、/.test(t)
+          ? `<h3>${window.esc(t)}</h3>` : `<p>${window.esc(t)}</p>`;
+      }).join('');
+      document.getElementById('modalMask').classList.add('show');
+      document.body.style.overflow = 'hidden';
+    };
+
+    function closeModal() {
+      setQuery({id:''}); document.title = '经验分享 · 保研直通车';
+      document.getElementById('modalMask').classList.remove('show');
+      document.body.style.overflow = '';
+    }
+    document.getElementById('modalClose').addEventListener('click', closeModal);
+    document.getElementById('modalMask').addEventListener('click', e => {
+      if (e.target === e.currentTarget) closeModal();
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+    tagSel.addEventListener('change', render);
+    document.getElementById('fKey').addEventListener('input', render);
+    render();
+    const postId = new URLSearchParams(location.search).get('id');
+    if (postId) openPost(postId);
+  </script>
+</body>
+</html>

@@ -1,0 +1,483 @@
+(() => {
+  'use strict';
+  const data = window.SITE_DATA;
+  const byId = id => document.getElementById(id);
+  const esc = window.esc;
+  const query = new URLSearchParams(location.search);
+  const pageSize = 8;
+  const mentors = [];
+  for (const [school, detail] of Object.entries(data.schoolExtra)) {
+    for (const person of detail.mentors || []) {
+      const tags = mentorTags(person);
+      const searchable = mentorText(school,person);
+      mentors.push({...person, school, tags, searchable, papers:person.papers || [], id: 't:' + school + '|' + person.name});
+    }
+  }
+  // 首屏兼顾不同研究方向和单位，随后优先展示已收录论文及已核对的档案。
+  const featured = ['林鑫','韩先洪','刘少武','李小强','黄成鹏','孙刚','张会良','周成双'];
+  function order(person) {
+    if (!person.checkedAt) return featured.length + 2;
+    const position = featured.indexOf(person.name);
+    return position < 0 ? featured.length + (person.papers.length ? 0 : 1) : position;
+  }
+  mentors.sort((a,b) => order(a) - order(b));
+  const peopleById = new Map(mentors.map(person => [person.id, person]));
+  const groupById = new Map(data.mentorGroups.map(group => [group.id, group]));
+  const papers = mentors.flatMap(m => m.papers);
+  const distinct = items => new Set(items.map(p => p.title.toLowerCase().replace(/\s/g,''))).size;
+  const latestBatch = mentors.reduce((date,m) => m.facultyAddedAt > date ? m.facultyAddedAt : date, '');
+  const additions = mentors.filter(m => m.facultyAddedAt === latestBatch);
+  const reviewed = mentors.filter(m => m.papers.length);
+  const withVoices = mentors.filter(m => m.voices?.length);
+  const voiceCount = withVoices.reduce((count,m) => count + m.voices.length,0);
+  byId('mVoices').options[1].text = '有学生评价（' + withVoices.length + ' 位）';
+  byId('mVoices').options[2].text = '仅看具名评价（' + withVoices.filter(m=>m.voices.some(v=>v.student)).length + ' 位）';
+  byId('voiceScope').textContent = `全库收录 ${withVoices.length} 位导师的 ${voiceCount} 条学生评价。资料来自校方公开报道和校友文章，可能偏向正面案例。日期为网页发布日期，个人经历不代表全组或当前情况。`;
+  const schools = [...new Set(mentors.map(m => m.school))].sort((a,b) => a.localeCompare(b,'zh-CN'));
+  byId('mLibTotal').textContent = `${mentors.length} 位 · ${schools.length} 所院校及研究所 · ${distinct(papers)} 篇论文`;
+  byId('reviewSummary').textContent = `${latestBatch} 新增 ${additions.length} 位 · ${reviewed.length} 位附论文 · ${mentors.filter(m => m.email).length} 个邮箱`;
+
+  function addOptions(select, options) {
+    for (const value of options) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = value;
+      select.appendChild(option);
+    }
+  }
+  function refreshUnits(selected = '') {
+    const school = byId('mSchool').value;
+    const people = school ? mentors.filter(m => m.school === school) : mentors;
+    const select = byId('mUnit');
+    select.replaceChildren(new Option('全部院系及机构',''));
+    for (const [unit,count] of mentorUnits(people)) {
+      select.add(new Option(unit + '（' + count + '）',unit,false,unit === selected));
+    }
+  }
+  const schoolCounts = new Map();
+  for (const m of mentors) schoolCounts.set(m.school, (schoolCounts.get(m.school) || 0) + 1);
+  for (const school of schools) byId('mSchool').add(new Option(school + '（' + schoolCounts.get(school) + '）',school));
+  byId('mSchool').addEventListener('change', () => refreshUnits());
+  addOptions(byId('mYear'), [...new Set(papers.map(p=>p.year))].sort((a,b)=>b-a));
+  const tags = new Set(mentors.flatMap(person => person.tags));
+  const directions = directionRules.map(([label]) => label).filter(label => tags.has(label));
+  addOptions(byId('mDir'), [...new Set([...directions,...tags])]);
+  addOptions(byId('fDir'), new Set(data.mentorGroups.flatMap(group => group.direction)));
+
+  const statusOptions = ['待联系','已发信','已回复','已约面试','已婉拒'];
+  let contacts = Local.read('by_magnet');
+  let litChecks = Local.read('by_lit_check');
+  function updateContact(id,status) {
+    const next = {...contacts};
+    if (status) next[id] = status;
+    else delete next[id];
+    if (!Local.write('by_magnet',next)) return false;
+    contacts = next;
+    return true;
+  }
+  const saveButton = id => `<button class="btn btn-ghost btn-sm add-magnet" type="button" data-gid="${esc(id)}" aria-pressed="${!!contacts[id]}">${contacts[id] ? '✓ 已在清单' : '＋ 加入清单'}</button>`;
+  const useButton = id => `<button class="btn btn-primary btn-sm use-mentor" type="button" data-mid="${esc(id)}">带入套磁信</button>`;
+  const badges = labels => labels.map(label => `<span class="badge badge-blue">${esc(label)}</span>`).join('');
+
+  function researchHTML(person) {
+    if (!person.papers.length) return '';
+    const years = person.papers.map(p => p.year);
+    const range = [...new Set([Math.min(...years),Math.max(...years)])].join('–');
+    const articles = person.papers.map(p =>
+      '<li' + (selectedWork === p.title ? ' class="selected-work"' : '') + '><p class="paper-citation"><strong>' + esc(p.title) + '</strong> <span>' + esc(p.journal) + ' · ' + p.year +
+      (p.doi ? ' · DOI ' + esc(p.doi) : '') + '</span></p>' +
+      '<a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + (p.doi ? '打开 DOI' : '查看官网出处') +
+      ' ↗</a><button type="button" class="copy-paper">复制题录</button></li>'
+    ).join('');
+    const expand = byId('mYear').value || byId('mKey').value.trim();
+    return '<section class="mentor-research"><p><b>研究近况</b>' + esc(person.recent) + '</p>' +
+      '<details' + (expand ? ' open' : '') + '><summary>相关论文 · ' + person.papers.length + ' 篇 <span>' +
+      range + '</span></summary><ul>' + articles + '</ul></details></section>';
+  }
+  byId('mentorGrid').addEventListener('click', e => {
+    const button = e.target.closest('.copy-paper');
+    if (button) copyContent(button,button.closest('li').querySelector('.paper-citation'));
+  });
+
+  function studentVoices(person) {
+    if (!person.voices?.length) return '<p class="voice-missing">学生评价 · 暂未收录可核对的公开资料</p>';
+    const mode = byId('mVoices').value;
+    const entries = person.voices.filter(v => mode !== 'named' || v.student);
+    const expanded = mode || exactId || byId('mKey').value.trim();
+    const items = entries.map(v => `<li>
+      <div class="voice-byline"><strong>${esc(v.student || '原文未署名')}</strong><span>${esc(v.role)}</span><span>${esc(v.topic)}</span></div>
+      ${v.quote ? `<blockquote cite="${esc(v.url)}">“${esc(v.quote)}”</blockquote>` : ''}
+      <p><span>本站整理</span>${esc(v.summary)}</p>
+      <div class="voice-origin"><a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">${esc(v.source)} · 查看原文 ↗</a>
+        ${v.date ? `<time datetime="${esc(v.date)}">${esc(v.date)}</time>` : '<span>原页未标日期</span>'}</div>
+    </li>`).join('');
+    return `<details class="student-voices"${expanded ? ' open' : ''}>
+      <summary>学生评价 · ${entries.length} 条 <span>${esc(entries[0].topic)}${entries.length > 1 ? ' 等' : ''}</span></summary>
+      <ul>${items}</ul><small>${entries.some(v=>v.quote) ? '引号内为原文摘录。' : ''}来源核对于 ${esc(person.voicesCheckedAt)}。</small>
+    </details>`;
+  }
+  function mentorCard(person) {
+    const date = person.checkedAt ? `${esc(person.checkedAt)} 核对` : person.snapshot ? '官网索引 · 待复核' : '历史资料 · 待复核';
+    return `<article class="card mentor-card">
+      <div class="mentor-head">
+        <h3>${esc(person.name)} <small>${esc(person.title)}</small></h3>
+        <span class="mentor-date">${date}</span>
+      </div>
+      <div class="mentor-platform">${esc(person.school)}${person.unit ? ' · <a href="mentors.html?school=' + encodeURIComponent(person.school) + '&amp;unit=' + encodeURIComponent(mentorUnit(person)) + '#mentorLib" title="查看同院系导师">' + esc(person.unit) + '</a>' : ''}</div>
+      ${person.tags.length ? '<div class="badges">' + badges(person.tags) + '</div>' : ''}
+      <p class="mentor-dir">${esc(person.dir)}</p>
+      ${researchHTML(person)}
+      ${studentVoices(person)}
+      ${person.question ? `<div class="tip"><b>阅读提示</b>　${esc(person.question)}</div>` : ''}
+      ${person.note ? `<p class="mentor-note">${esc(person.note)}</p>` : ''}
+      ${window.mentorSources(person)}
+      ${data.schoolExtra[person.school].mentors.length > 1
+        ? '<a class="same-school" href="mentors.html?school=' + encodeURIComponent(person.school) + '#mentorLib">查看同单位导师 →</a>'
+        : '<a class="same-school" href="database.html?m=' + encodeURIComponent(person.school) + '">查看院校资料 →</a>'}
+      <div class="mentor-foot">${saveButton(person.id)}${useButton(person.id)}</div>
+    </article>`;
+  }
+  const originalTitle = document.title;
+  let exactId = null;
+  let selectedWork = query.get('work');
+  let page = Math.max(1,parseInt(query.get('page'),10) || 1);
+  const schoolOrder = new Map(schools.map((s,i) => [s,i]));
+  const newest = person => Math.max(0,...person.papers.map(p => p.year));
+  const applied = byId('mApplied');
+  function renderApplied() {
+    const items = [];
+    for (const id of ['mKey','mSchool','mUnit','mDir','mYear','mState','mVoices']) {
+      const field = byId(id);
+      if (!field.value.trim()) continue;
+      const label = field.selectedOptions ? field.selectedOptions[0].text : field.value.trim();
+      items.push('<button type="button" data-clear="' + id + '" aria-label="移除条件 ' + esc(label) +
+        '"><span>' + esc(label) + '</span> ×</button>');
+    }
+    applied.hidden = !items.length;
+    applied.innerHTML = items.join('');
+    byId('mentorLib').classList.toggle('is-filtered', !!items.length || byId('mEmail').checked);
+  }
+  applied.addEventListener('click',e => {
+    const id = e.target.closest('button')?.dataset.clear;
+    if (!id) return;
+    byId(id).value = '';
+    if (id === 'mSchool') refreshUnits();
+    filterMentors();
+    byId(id).focus({preventScroll:true});
+  });
+  function renderMentors() {
+    const school = byId('mSchool').value;
+    const unit = byId('mUnit').value;
+    const direction = byId('mDir').value;
+    const state = byId('mState').value;
+    const key = byId('mKey').value;
+    const year = byId('mYear').value;
+    const requireEmail = byId('mEmail').checked;
+    const voices = byId('mVoices').value;
+    const orderBy = byId('mOrder').value;
+    const results = mentors.filter(person => {
+      if (exactId && exactId !== person.id) return false;
+      if (school && school !== person.school) return false;
+      if (unit && unit !== mentorUnit(person)) return false;
+      if (state === 'expanded' && person.facultyAddedAt !== latestBatch) return false;
+      if (direction && !person.tags.includes(direction)) return false;
+      if (state === 'saved' && !contacts[person.id]) return false;
+      if (requireEmail && !person.email) return false;
+      if (voices && !person.voices?.length) return false;
+      if (voices === 'named' && !person.voices.some(v=>v.student)) return false;
+      if (state === 'reviewed' && !person.checkedAt) return false;
+      return true;
+    }).map(person => {
+      const papers = person.papers.filter(p => (!year || year === '1' || String(p.year) === year)
+        && matchesMentorQuery(key, [person.searchable,'论文',paperText(p)].join(' ')));
+      return {...person,papers};
+    }).filter(person => {
+      return person.papers.length || (!year && matchesMentorQuery(key,person.searchable + ' ' + voiceText(person)));
+    });
+    if (orderBy === 'year') results.sort((a,b) => newest(b) - newest(a));
+    if (orderBy === 'school') results.sort((a,b) => schoolOrder.get(a.school) - schoolOrder.get(b.school));
+    renderApplied();
+    const pages = Math.ceil(results.length / pageSize);
+    page = Math.max(1, Math.min(pages,page));
+    const start = (page-1) * pageSize;
+    const shown = results.slice(start,start+pageSize);
+    const totalPapers = distinct(results.flatMap(m => m.papers));
+    const feedbackMode = voices || /学生评价|学生反馈|指导风格/.test(key);
+    const totalVoices = feedbackMode ? results.reduce((sum,m) =>
+      sum + (m.voices || []).filter(v => voices !== 'named' || v.student).length,0) : 0;
+    const detail = feedbackMode ? totalVoices + ' 条学生评价' : totalPapers ? totalPapers + ' 篇论文' : '暂未收录论文';
+    byId('mCount').textContent = results.length
+      ? `共 ${results.length} 位 · ${detail}${pages > 1 ? '，显示第 ' + (start+1) + '–' + (start+shown.length) + ' 位' : ''}` : '共 0 位';
+    byId('mEmpty').hidden = !!results.length;
+    byId('mEmpty').textContent = feedbackMode
+      ? '当前条件下没有收录符合要求的学生评价。可放宽筛选条件，缺少公开资料不代表评价好坏。'
+      : '没有符合全部条件的导师。可移除一个筛选条件，或使用更短的关键词。';
+    byId('voiceScope').hidden = !voices && !shown.some(m=>m.voices?.length);
+    byId('mentorGrid').innerHTML = shown.map(mentorCard).join('');
+    byId('mentorPager').hidden = pages < 2;
+    byId('mPrev').disabled = page === 1;
+    byId('mNext').disabled = page >= pages;
+    const pager = byId('pageNumber');
+    if (pager.options.length !== pages) {
+      pager.replaceChildren(...Array.from({length:pages},(_,i) => new Option(`第 ${i+1} / ${pages} 页`,i+1)));
+    }
+    pager.value = String(page);
+  }
+  function syncFilters() {
+    setQuery({mentor:'',work:'',school:byId('mSchool').value,unit:byId('mUnit').value,dir:byId('mDir').value,state:byId('mState').value,
+      q:byId('mKey').value.trim(),paper:byId('mYear').value,page:page > 1 ? page : '',
+      email:byId('mEmail').checked ? '1' : '',sort:byId('mOrder').value,voices:byId('mVoices').value});
+  }
+  function filterMentors() {
+    exactId = null;
+    selectedWork = null;
+    document.title = originalTitle;
+    page = 1;
+    renderMentors();
+    syncFilters();
+  }
+  function resetFilters() {
+    for (const id of ['mSchool','mDir','mYear','mState','mKey','mOrder','mVoices']) byId(id).value = '';
+    byId('mEmail').checked = false;
+    refreshUnits();
+  }
+  function jump(id) {
+    byId(id).scrollIntoView({block:'start'});
+  }
+  byId('mKey').addEventListener('input',e => { if (!e.isComposing) filterMentors(); });
+  document.querySelector('.research-quick').addEventListener('click', e => {
+    if (!e.target.matches('button')) return;
+    resetFilters();
+    byId('mKey').value = e.target.textContent;
+    filterMentors();
+  });
+  for (const id of ['mSchool','mUnit','mDir','mYear','mState','mEmail','mVoices']) byId(id).addEventListener('change',filterMentors);
+  byId('mOrder').addEventListener('change',() => {
+    page = 1;
+    renderMentors();
+    setQuery({sort:byId('mOrder').value,page:''});
+  });
+  byId('mClear').addEventListener('click',() => { resetFilters(); filterMentors(); });
+  function changePage(offset) {
+    page += offset;
+    renderMentors();
+    syncFilters();
+    document.querySelector('.mentor-summary').scrollIntoView({block:'start'});
+  }
+  byId('mPrev').addEventListener('click',() => changePage(-1));
+  byId('mNext').addEventListener('click',() => changePage(1));
+  byId('pageNumber').addEventListener('change',e => changePage(Number(e.target.value) - page));
+
+  let expanded = false;
+  function renderGroups() {
+    const direction = byId('fDir').value;
+    const key = byId('fKey').value;
+    const results = data.mentorGroups.filter(g =>
+      (!direction || g.direction.includes(direction)) &&
+      window.matchesMentorQuery(key,[g.school,g.platform,...g.keywords,...g.direction,g.note,g.findTip].join(' ')));
+    byId('fCount').textContent = `共 ${results.length} 项`;
+    byId('emptyTip').hidden = results.length > 0;
+    byId('showGroups').hidden = results.length <= 4;
+    byId('showGroups').textContent = expanded ? '收起方向' : `展开全部 ${results.length} 项`;
+    byId('showGroups').setAttribute('aria-expanded',String(expanded));
+    byId('groupGrid').innerHTML = (expanded ? results : results.slice(0,4)).map(group => `
+      <article class="card mentor-card">
+        <div class="mentor-head"><h3>${esc(group.school)}</h3><div class="badges">${badges(group.direction)}</div></div>
+        <div class="mentor-platform">${esc(group.platform)}</div>
+        <div class="mentor-keywords">${group.keywords.map(k=>`<span class="badge badge-gray">${esc(k)}</span>`).join('')}</div>
+        <p>${esc(group.note)}</p>
+        <div class="tip">${esc(group.findTip)}</div>
+        <div class="mentor-sources">
+          <a href="${esc(group.url)}" target="_blank" rel="noopener">官网资料 ↗</a>
+          ${group.school.split(' / ').map(s => `<a href="mentors.html?school=${encodeURIComponent(s)}">${group.school.includes(' / ') ? esc(s) : '本校'}导师 →</a>`).join('')}
+        </div>
+        <div class="mentor-foot">${saveButton(group.id)}</div>
+      </article>`).join('');
+  }
+  function filterGroups() { expanded = false; renderGroups(); }
+  byId('fDir').addEventListener('change',filterGroups);
+  byId('fKey').addEventListener('input',filterGroups);
+  byId('fReset').addEventListener('click',() => {
+    byId('fDir').value = '';
+    byId('fKey').value = '';
+    filterGroups();
+  });
+  byId('showGroups').addEventListener('click',() => {
+    expanded = !expanded;
+    renderGroups();
+    if (!expanded) jump('groupLib');
+  });
+
+  function renderContacts() {
+    const ids = Object.keys(contacts).filter(id => peopleById.has(id) || groupById.has(id));
+    byId('savedTotal').textContent = ids.length;
+    byId('magnetList').innerHTML = ids.map(id => {
+      const person = peopleById.get(id);
+      const group = groupById.get(id);
+      const title = person ? person.school + ' · ' + person.name : group.school + ' · ' + group.platform;
+      const link = person ? window.mentorUrl(person.school,person.name) : 'mentors.html?group=' + encodeURIComponent(id);
+      const detail = person ? person.dir : group.keywords.join('、');
+      return `<div class="notice-item"><div class="notice-top">
+        <div><a class="notice-title" href="${link}">${esc(title)}</a>
+          <div class="notice-school">${esc(detail)}</div>
+          ${person ? window.mentorSources(person) : ''}
+        </div>
+        <div class="badges">
+          <select class="magnet-status" data-gid="${esc(id)}" aria-label="${esc(title)}的联系状态">
+            ${statusOptions.map(s => `<option${s === contacts[id] ? ' selected' : ''}>${s}</option>`).join('')}
+          </select>
+          ${person ? useButton(id) : ''}
+          <button class="btn btn-ghost btn-sm magnet-remove" type="button" data-gid="${esc(id)}">移出</button>
+        </div>
+      </div></div>`;
+    }).join('') || '<div class="empty-tip">在导师或团队卡片中选择“加入清单”，就能在这里记录进度。</div>';
+  }
+  document.addEventListener('click',event => {
+    const add = event.target.closest('.add-magnet');
+    if (add) {
+      const id = add.dataset.gid;
+      if (contacts[id]) { jump('myContacts'); return; }
+      if (!updateContact(id,'待联系')) return;
+      renderContacts();
+      add.textContent = '✓ 已在清单';
+      add.setAttribute('aria-pressed','true');
+    }
+    const remove = event.target.closest('.magnet-remove');
+    if (remove) {
+      if (!updateContact(remove.dataset.gid,null)) return;
+      renderContacts();
+      renderMentors();
+      renderGroups();
+    }
+    const use = event.target.closest('.use-mentor');
+    if (use) choosePerson(peopleById.get(use.dataset.mid));
+  });
+  byId('magnetList').addEventListener('change',event => {
+    const select = event.target.closest('.magnet-status');
+    if (!select) return;
+    if (!updateContact(select.dataset.gid,select.value)) select.value = contacts[select.dataset.gid];
+  });
+
+  for (const template of data.emailTemplates) {
+    const option = document.createElement('option');
+    option.value = template.id;
+    option.textContent = template.name;
+    byId('genTpl').appendChild(option);
+  }
+  const selectedTemplate = () => data.emailTemplates.find(t=>t.id===byId('genTpl').value);
+  function showScenario() { byId('genScenario').textContent = selectedTemplate().scenario; }
+  byId('genTpl').addEventListener('change',showScenario);
+  showScenario();
+  function invalidateDraft() {
+    byId('copyBtn').disabled = true;
+    byId('genOutput').textContent = '请核对表单内容，再生成草稿。';
+  }
+  function choosePerson(person) {
+    const surname = person.name.match(/^(欧阳|司马|上官|诸葛|夏侯|皇甫|慕容|尉迟|长孙)/)?.[0] || person.name[0];
+    const changedRecipient = byId('genRecipient').dataset.id !== person.id;
+    byId('genRecipient').dataset.id = person.id;
+    byId('genProf').value = surname;
+    byId('genSchool').value = person.school;
+    byId('genPlatform').value = person.dir.split(/[、，,；]/)[0];
+    byId('genRecipient').hidden = false;
+    byId('genRecipient').innerHTML = `<b>${esc(person.name)} · ${esc(person.school)}</b>
+      ${person.unit ? `<div>${esc(person.unit)}</div>` : ''}${window.mentorSources(person)}
+      ${person.question ? `<div>阅读提示　${esc(person.question)}</div>` : ''}`;
+    invalidateDraft();
+    if (changedRecipient && byId('genMatch').value.trim()) {
+      byId('genOutput').textContent = '你已更换导师。请重新核对经历段中的研究方向、论文和称呼。';
+    }
+    jump('generator');
+    byId('genMatch').focus({preventScroll:true});
+  }
+  const form = document.querySelector('.gen-form');
+  const profile = Local.read('by_profile');
+  byId('genMajor').value = profile.major || '';
+  byId('genFrom').value = profile.school || '';
+  if (profile.year) byId('genYear').value = profile.year;
+  form.addEventListener('input',event => {
+    if (['genProf','genSchool'].includes(event.target.id)) byId('genRecipient').hidden = true;
+    invalidateDraft();
+  });
+  byId('genTpl').addEventListener('change',invalidateDraft);
+  byId('genBtn').addEventListener('click',() => {
+    const value = id => byId(id).value.trim();
+    const rank = value('genRank');
+    const fields = {
+      prof: value('genProf').replace(/(老师|教授)+$/,'').trim(),
+      school: value('genSchool'), platform: value('genPlatform'),
+      major:value('genMajor'), name: value('genName'), from: value('genFrom'), year: value('genYear'),
+      rank: rank ? '，专业排名为' + rank : '', match: value('genMatch')
+    };
+    const required = {major:'本科专业',prof:'导师姓氏或姓名',school:'目标单位',platform:'研究方向',name:'姓名',from:'本科院校',match:'个人经历与研究方向的联系'};
+    const missing = Object.keys(required).filter(key => !fields[key]).map(key=>required[key]);
+    if (!/^\d{4}$/.test(fields.year)) missing.push('四位入学年份');
+    if (missing.length) {
+      byId('copyBtn').disabled = true;
+      byId('genOutput').textContent = '还需填写' + missing.join('、') + '。';
+      return;
+    }
+    const template = selectedTemplate();
+    const fill = text => text.replace(/\{\{(\w+)\}\}/g,(_,field) => fields[field]);
+    byId('genOutput').textContent = '主题：' + fill(template.subject) + '\n\n' + fill(template.body);
+    byId('copyBtn').disabled = false;
+  });
+  byId('copyBtn').addEventListener('click', () => copyContent(byId('copyBtn'),byId('genOutput')));
+
+  for (const [key,items] of Object.entries(data.contactMail)) {
+    const id = 'mail' + key[0].toUpperCase() + key.slice(1);
+    byId(id).innerHTML = items.map(item=>`<li><span class="mail-txt"><b>${esc(item.t)}</b><span>${esc(item.d)}</span></span></li>`).join('');
+  }
+  document.querySelectorAll('[data-lit]').forEach(box => {
+    const item = box.closest('.check-item');
+    box.checked = !!litChecks[box.dataset.lit];
+    item.classList.toggle('done',box.checked);
+    box.addEventListener('change',() => {
+      const next = {...litChecks,[box.dataset.lit]:box.checked};
+      if (Local.write('by_lit_check',next)) litChecks = next;
+      else box.checked = !!litChecks[box.dataset.lit];
+      item.classList.toggle('done',box.checked);
+    });
+  });
+  const month = new Date().getMonth()+1;
+  byId('contactTimeline').innerHTML = data.contactTimeline.map(item => {
+    const [start,end=start] = item.stage.match(/\d+/g).map(Number);
+    const current = start <= end ? month >= start && month <= end : month >= start || month <= end;
+    return `<div class="ct-item${current ? ' current' : ''}">
+      <div class="ct-dot"></div><div class="ct-body">
+        <div class="ct-head"><span class="ct-stage">${esc(item.stage)}</span>
+          ${current ? '<span class="badge badge-green">当前时段</span>' : ''}
+        </div><h3>${esc(item.title)}</h3>
+        <div class="ct-row"><b>准备</b><p>${esc(item.mail)}</p></div>
+        <div class="ct-row"><b>目标</b><p>${esc(item.goal)}</p></div>
+        <div class="ct-row warn"><b>提醒</b><p>${esc(item.note)}</p></div>
+      </div></div>`;
+  }).join('');
+
+  byId('mEmail').checked = query.get('email') === '1' || query.get('state') === 'email';
+  for (const [name,id] of [['dir','mDir'],['state','mState'],['paper','mYear'],['sort','mOrder'],['voices','mVoices']]) {
+    if ([...byId(id).options].some(o=>o.value===query.get(name))) byId(id).value = query.get(name);
+  }
+  byId('mKey').value = query.get('q') || '';
+  const requested = query.get('mentor')?.replace(/^t:/,'');
+  const institution = query.get('school');
+  const group = groupById.get(query.get('group'));
+  const match = requested && peopleById.get('t:' + requested);
+  if (match) {
+    document.title = match.name + ' · ' + match.school + ' · 研究方向与论文 | 保研直通车';
+    exactId = match.id;
+    byId('mSchool').value = match.school;
+    byId('mKey').value = match.name;
+  } else if (requested) {
+    // 兼容原来的姓名链接及培养单位调整前的链接。
+    byId('mKey').value = requested.split('|').pop();
+  } else if (schools.includes(institution)) byId('mSchool').value = institution;
+  refreshUnits(match ? '' : query.get('unit'));
+  if (group) byId('fKey').value = group.platform;
+  renderContacts();
+  renderMentors();
+  renderGroups();
+  if (selectedWork && document.querySelector('.selected-work')) showTarget(document.querySelector('.selected-work'));
+  else if (group) jump('groupLib');
+  else if (requested || institution || ['unit','state','paper','q','page','email','sort','dir','voices'].some(key=>query.has(key))) jump('mentorLib');
+})();

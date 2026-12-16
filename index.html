@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="查询材料类院校与导师、夏令营、预推免和冬季科研活动，按申请节点整理志愿、计算 GPA、准备专业课面试。">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#2563eb">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="保研直通车 · 材料成型及控制工程保研信息站">
+  <meta property="og:description" content="查询材料类院校与导师、夏令营、预推免和冬季科研活动，按申请节点整理志愿、计算 GPA、准备专业课面试。">
+  <meta property="og:site_name" content="保研直通车">
+  <title>保研直通车 · 材料成型及控制工程保研信息站</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/portal.css">
+</head>
+<body data-page="home">
+
+  <header class="site-header" id="site-header"><noscript><nav class="container fallback"><a href="index.html">首页</a> · <a href="admissions.html">招生信息</a> · <a href="camps.html">冬令营</a> · <a href="database.html">院校</a> · <a href="mentors.html">导师</a> · <a href="guide.html">攻略</a> · <a href="prep.html">面试</a> · <a href="quiz.html">自测</a> · <a href="community.html">经验</a> · <a href="my.html">我的保研</a><p>开启 JavaScript 可使用搜索、筛选和本机记录。</p></nav></noscript></header>
+
+  <main id="main-content">
+    <section class="discovery" aria-labelledby="home-title">
+      <div class="container">
+        <div class="campus-art" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <div class="eyebrow"><i data-icon="cap" data-size="18"></i> <span id="season">推免申请指南</span></div>
+          <h1 id="home-title">保研信息，<em>一站掌握</em></h1>
+          <p><span>聚焦材料类推免申请，</span><span>从选校到面试全程准备。</span></p>
+          <form role="search" class="global-search hero-search">
+            <i data-icon="search" data-size="22"></i>
+            <input type="search" id="globalSearch" aria-label="全站搜索" placeholder="搜院校、导师、论文或招生通知" autocomplete="off">
+            <button type="submit">搜索</button>
+            <div class="gs-results" id="gsResults" aria-live="polite"></div>
+          </form>
+          <div class="shortcuts"><span>快速入口</span><a href="camps.html">冬令营</a><a href="database.html">院校查询</a><a href="mentors.html?paper=1">导师论文</a><a href="admissions.html?fType=夏令营">夏令营</a><a href="admissions.html?fType=预推免">预推免</a></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="container dashboard">
+      <nav class="totals panel" aria-label="收录资料">
+        <a href="database.html"><i data-icon="school" data-size="26"></i><span><b id="statSchools">–</b>院校及研究所</span></a>
+        <a href="mentors.html"><i data-icon="user" data-size="26"></i><span><b id="mentorCount">–</b>导师资料</span></a>
+        <a href="admissions.html"><i data-icon="news" data-size="26"></i><span><b id="statNotices">–</b>招生资料</span></a>
+        <a href="quiz.html"><i data-icon="book" data-size="26"></i><span><b id="statQuiz">–</b>专业课试题</span></a>
+      </nav>
+      <div class="brief-grid">
+        <section class="panel briefing">
+          <div class="block-heading"><h2><i data-icon="news" data-size="22"></i>信息速览</h2><small id="feedDate"></small><a class="more" id="allUpdates" href="admissions.html">查看全部<i data-icon="next" data-size="15"></i></a></div>
+          <div class="topic-tabs" role="group" aria-label="信息分类" id="topics">
+            <button aria-pressed="true">综合</button><button aria-pressed="false">冬令营</button><button aria-pressed="false">夏令营</button><button aria-pressed="false">预推免</button><button aria-pressed="false">招生政策</button>
+          </div>
+          <div id="latestNotices" aria-live="polite"></div>
+        </section>
+        <section class="panel deadlines">
+          <div class="block-heading"><h2><i data-icon="time" data-size="22"></i>截止提醒</h2><a class="more" href="my.html#countdown">我的进度<i data-icon="next" data-size="15"></i></a></div>
+          <div id="openNow"></div>
+          <a id="deadlineLink" href="camps.html">查看冬令营项目清单<i data-icon="arrow" data-size="16"></i></a>
+        </section>
+      </div>
+      <section id="explore" class="home-block">
+        <div class="block-heading"><h2>探索院校</h2><a href="database.html" class="more">全部院校<i data-icon="next" data-size="15"></i></a></div>
+        <div id="directionTabs" class="browse-tags" role="group" aria-label="按专业方向浏览"></div>
+        <div id="picks" class="home-four" aria-live="polite"></div>
+      </section>
+      <section class="home-block" id="profileSection" hidden>
+        <div class="block-heading"><h2>我的选校梯度</h2><a class="more" href="my.html#volunteer">管理我的志愿<i data-icon="next" data-size="15"></i></a></div>
+        <div class="grid grid-3" id="tierGrid"></div>
+      </section>
+      <section id="tools" class="home-block">
+        <div class="block-heading"><h2>保研工具</h2><a class="more" href="guide.html">保研攻略<i data-icon="next" data-size="15"></i></a></div>
+        <div class="home-four tool-links">
+          <button type="button" id="gpa" aria-haspopup="dialog"><i data-icon="calc" data-size="24"></i><span><b>GPA 计算</b>按学分计算平均绩点</span></button>
+          <a href="#planner" id="planLink"><i data-icon="calendar" data-size="24"></i><span><b>保研时间规划</b>查看各阶段准备事项</span></a>
+          <a href="my.html#countdown"><i data-icon="list" data-size="24"></i><span><b>个人申请进度</b>管理投递与材料清单</span></a>
+          <a href="prep.html"><i data-icon="edit" data-size="24"></i><span><b>简历与面试</b>文书模板与面试问答</span></a>
+        </div>
+        <details class="panel planner" id="planner"><summary>推免时间线与申请节点</summary>
+          <div id="policyBanner"></div><div class="timeline" id="homeTimeline"></div>
+          <a href="my.html#roadmap">查看申请路线图 →</a>
+        </details>
+      </section>
+      <section class="home-block">
+        <div class="block-heading"><h2>经验与备考</h2><a href="community.html" class="more">查看全部 <span id="statPosts"></span> 篇<i data-icon="next" data-size="15"></i></a></div>
+        <div class="story-grid" id="stories"></div>
+        <p class="source-line">案例根据站内资料整理，仅供备考参考。<a href="quiz.html#highfreq">练习专业课面试高频题 →</a></p>
+      </section>
+    </div>
+
+    <dialog class="gpa-modal" id="gpaModal" aria-labelledby="gpaTitle">
+      <div class="block-heading"><h2 id="gpaTitle">GPA 计算器</h2><button id="gpaClose" aria-label="关闭计算器">×</button></div>
+      <p>填写学校认定的学分和课程绩点。平均绩点 = Σ（学分 × 绩点）÷ 总学分。关闭可保留本页输入，刷新后清空。</p>
+      <div class="course-head"><span>课程（选填）</span><span>学分</span><span>绩点</span></div>
+      <div id="courses"></div>
+      <div class="gpa-actions"><button class="btn btn-ghost btn-sm" id="addCourse">＋ 添加课程</button><button id="clearCourse">清空</button></div>
+      <output id="gpaResult" aria-live="polite"></output>
+    </dialog>
+  </main>
+  <footer class="site-footer" id="site-footer"></footer>
+  <script src="js/data.js"></script>
+  <script src="js/faculty.js"></script>
+  <script src="js/research.js"></script>
+  <script src="js/voices.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/profile.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/home.js"></script>
+</body>
+</html>

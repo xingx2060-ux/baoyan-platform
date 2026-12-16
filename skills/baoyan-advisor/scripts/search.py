@@ -1,0 +1,130 @@
+"""保研公开资料索引。仅访问 Skill 随附的 JSONL，不联网。"""
+import argparse
+import json
+import sys
+from datetime import date, time
+from pathlib import Path
+from urllib.parse import urlsplit
+
+ASSETS = Path(__file__).resolve().parents[1] / "assets"
+
+
+def load(name):
+    with (ASSETS / (name + ".jsonl")).open(encoding="utf-8") as src:
+        return [json.loads(line) for line in src if line.strip()]
+
+
+def require(value, label):
+    if not value:
+        raise ValueError("索引异常 " + label)
+
+
+def official(link):
+    url = urlsplit(link)
+    return (url.scheme in ("http", "https") and not url.username and not url.password
+            and (url.hostname or "").endswith((".edu.cn", ".cas.cn", ".ac.cn", ".chsi.com.cn")))
+
+
+def check(mentors, notices):
+    require(mentors and notices, "空索引")
+    seen, papers, voices = set(), set(), []
+    for m in mentors:
+        label = m["school"] + " " + m["name"]
+        require(label not in seen and official(m["url"]), label)
+        seen.add(label)
+        if m.get("sourceUrl"):
+            require(official(m["sourceUrl"]), label)
+        require(m["status"] in ("已核对", "历史", "索引") and
+                (m["status"] == "已核对") == bool(m.get("checkedAt")), label)
+        if m.get("checkedAt"):
+            date.fromisoformat(m["checkedAt"])
+        for p in m.get("papers", []):
+            year = date.fromisoformat(m["researchAt"]).year
+            require(p["title"] and p["journal"] and 1900 < p["year"] <= year, label)
+            require(p["url"] == ("https://doi.org/" + p["doi"] if p.get("doi") else m["url"]), label)
+            papers.add(p["title"])
+        for v in m.get("voices", []):
+            checked = date.fromisoformat(m["voicesCheckedAt"])
+            require(official(v["url"]) and v["source"] and v["role"] and v["topic"]
+                    and isinstance(v["named"], bool), label)
+            require(not v["date"] or date.fromisoformat(v["date"]) <= checked, label)
+            voices.append(v)
+    for n in notices:
+        require(official(n["url"]) and n["title"] and n["school"] and n["type"], n["title"])
+        date.fromisoformat(n["deadline"])
+        date.fromisoformat(n["checkedAt"])
+        if n.get("deadlineTime"):
+            time.fromisoformat(n["deadlineTime"])
+    return {"院校及单位": len({m["school"] for m in mentors}), "导师": len(mentors),
+            "有核对日期": sum(bool(m.get("checkedAt")) for m in mentors),
+            "论文去重": len(papers), "学生反馈线索": len(voices),
+            "署名": sum(v["named"] for v in voices), "通知": len(notices)}
+
+
+def matches(query, *fields):
+    return not query or query.casefold() in " ".join(filter(None, fields)).casefold()
+
+
+def find_mentors(args):
+    for m in load("mentors"):
+        if not args.include_history and m["status"] != "已核对":
+            continue
+        if not (matches(args.school, m["school"]) and matches(args.unit, m.get("unit"))
+                and matches(args.name, m["name"])):
+            continue
+        papers = [p for p in m.get("papers", []) if not args.since or p["year"] >= args.since]
+        if (args.papers or args.since) and not papers:
+            continue
+        if not matches(args.topic, m.get("dir"), m.get("recent"), *(p["title"] for p in papers)):
+            continue
+        voices = [v for v in m.get("voices", []) if args.reviews != "named" or v["named"]]
+        if args.reviews and not voices:
+            continue
+        yield dict(m, papers=papers, voices=voices)
+
+
+def find_notices(args):
+    for n in load("notices"):
+        if args.type and n["type"] != args.type:
+            continue
+        if args.from_date and date.fromisoformat(n["deadline"]) < args.from_date:
+            continue
+        if matches(args.school, n["school"], n.get("college"), n["title"]):
+            yield n
+
+
+def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    cli = argparse.ArgumentParser(description=__doc__)
+    commands = cli.add_subparsers(dest="command", required=True)
+    commands.add_parser("check", help="校验数据结构和来源域名，统计收录量")
+    m = commands.add_parser("mentors", help="按导师或研究主题检索")
+    m.add_argument("--unit", help="学院或研究所")
+    m.add_argument("--name", help="导师姓名")
+    m.add_argument("--topic", help="方向或论文题目关键词")
+    m.add_argument("--papers", action="store_true", help="只看附有题录的导师")
+    m.add_argument("--since", type=int, help="只保留该年及之后的论文及对应导师")
+    m.add_argument("--reviews", choices=("all", "named"), help="筛选有学生反馈或其中署名的条目")
+    m.add_argument("--include-history", action="store_true", help="同时检索历史和索引记录")
+    n = commands.add_parser("notices", help="按截止日检索官方通知快照")
+    n.add_argument("--type", choices=("冬令营", "夏令营", "预推免", "九推"))
+    n.add_argument("--from-date", type=date.fromisoformat, help="最早截止日期 YYYY-MM-DD，含当天")
+    for sub in (m, n):
+        sub.add_argument("--school", help="院校或单位名称")
+        sub.add_argument("--limit", type=int, default=5)
+        sub.add_argument("--offset", type=int, default=0)
+    args = cli.parse_args()
+    if args.command == "check":
+        result = check(load("mentors"), load("notices"))
+    else:
+        if not 1 <= args.limit <= 100 or args.offset < 0:
+            cli.error("limit 须在 1 至 100 之间，offset 不得为负")
+        rows = list(find_mentors(args) if args.command == "mentors" else find_notices(args))
+        result = {"提示": "离线快照，须查原文确认现状。未收录不表示不存在。",
+                  "total": len(rows), "items": rows[args.offset:args.offset + args.limit]}
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
