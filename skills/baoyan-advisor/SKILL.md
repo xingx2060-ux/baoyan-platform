@@ -21,13 +21,16 @@ description: 为中国本科生查询保研、推荐免试研究生、推免夏�
 python scripts/search.py mentors --school 清华大学 --unit 材料 --topic 光学
 python scripts/search.py mentors --topic 焊接 --papers --since 2023
 python scripts/search.py mentors --reviews named --include-history
+python scripts/search.py mentors --topic 纳米层状钨铜 --papers
+python scripts/search.py mentors --school 北京工业大学 --topic 0805
+python scripts/search.py mentors --name 王华明 --since 2024 --reviews all
 python scripts/search.py notices --type 冬令营
 python scripts/search.py notices --school 同济大学 --type 预推免
 python scripts/search.py check
 ```
 
 - 关键词按子串匹配，多个条件须同时满足。先试全称，再分别试简称、方向同义词和英文术语。默认返回前 5 条，按需用 `--offset 5 --limit 5` 翻页。结果顺序不代表排名。
-- 默认只查附核对日期的导师。姓名无匹配时可加 `--include-history`，明确标注历史或索引记录。论文和学生反馈分开检索后按学校、院系、姓名与主页核对，避免错误归属。
+- 默认只查附核对日期的导师。姓名无匹配时可加 `--include-history`，明确标注历史或索引记录。用 --topic 检索项目主题、团队、专业代码、期刊或 DOI。可将 --since 和 --reviews 组合筛选，再按学校、院系、姓名与主页核对。
 - `--reviews all` 检索全部反馈线索，`named` 仅检索署名线索。索引只提供身份类别、主题和出处，引用前必须打开原文。
 - 通知按截止日期升序。用 `--from-date YYYY-MM-DD` 按北京时间日期过滤，仍需查截止时刻、招生对象和后续变更。不能从过滤结果推断正在报名。
 - 索引缺失时直接查询学校官网。无法联网时说明核对日期、无法确认的事实及官方入口。不得虚构招生计划、名额、论文、联系方式或评价。

@@ -38,6 +38,12 @@ def check(mentors, notices):
                 (m["status"] == "已核对") == bool(m.get("checkedAt")), label)
         if m.get("checkedAt"):
             date.fromisoformat(m["checkedAt"])
+        if "project" in m:
+            project = m["project"]
+            date.fromisoformat(project["checkedAt"])
+            require(project["topic"] and project["fund"] and project["start"] <= project["end"], label)
+        if "programs" in m:
+            require(m.get("sourceUrl") and m["programs"] and all(m["programs"]), label)
         for p in m.get("papers", []):
             year = date.fromisoformat(m["researchAt"]).year
             require(p["title"] and p["journal"] and 1900 < p["year"] <= year, label)
@@ -57,6 +63,9 @@ def check(mentors, notices):
             time.fromisoformat(n["deadlineTime"])
     return {"院校及单位": len({m["school"] for m in mentors}), "导师": len(mentors),
             "有核对日期": sum(bool(m.get("checkedAt")) for m in mentors),
+            "附论文": sum(bool(m.get("papers")) for m in mentors),
+            "附科研项目": sum(bool(m.get("project")) for m in mentors),
+            "附博士专业代码": sum(bool(m.get("programs")) for m in mentors),
             "论文去重": len(papers), "学生反馈线索": len(voices),
             "署名": sum(v["named"] for v in voices), "通知": len(notices)}
 
@@ -75,7 +84,10 @@ def find_mentors(args):
         papers = [p for p in m.get("papers", []) if not args.since or p["year"] >= args.since]
         if (args.papers or args.since) and not papers:
             continue
-        if not matches(args.topic, m.get("dir"), m.get("recent"), *(p["title"] for p in papers)):
+        project = m.get("project", {})
+        if not matches(args.topic, m.get("dir"), m.get("recent"), m.get("team"), *m.get("programs", []),
+                       project.get("topic"), project.get("fund"),
+                       *(field for p in papers for field in (p["title"], p.get("doi"), p["journal"]))):
             continue
         voices = [v for v in m.get("voices", []) if args.reviews != "named" or v["named"]]
         if args.reviews and not voices:
@@ -102,7 +114,7 @@ def main():
     m = commands.add_parser("mentors", help="按导师或研究主题检索")
     m.add_argument("--unit", help="学院或研究所")
     m.add_argument("--name", help="导师姓名")
-    m.add_argument("--topic", help="方向或论文题目关键词")
+    m.add_argument("--topic", help="方向、团队、科研项目、专业代码、论文题目、期刊或 DOI")
     m.add_argument("--papers", action="store_true", help="只看附有题录的导师")
     m.add_argument("--since", type=int, help="只保留该年及之后的论文及对应导师")
     m.add_argument("--reviews", choices=("all", "named"), help="筛选有学生反馈或其中署名的条目")

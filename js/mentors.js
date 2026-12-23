@@ -9,7 +9,7 @@
   for (const [school, detail] of Object.entries(data.schoolExtra)) {
     for (const person of detail.mentors || []) {
       const tags = mentorTags(person);
-      const searchable = mentorText(school,person);
+      const searchable = mentorText(school,person) + ' ' + voiceText(person);
       mentors.push({...person, school, tags, searchable, papers:person.papers || [], id: 't:' + school + '|' + person.name});
     }
   }
@@ -37,7 +37,7 @@
   byId('mLibTotal').innerHTML = [
     [mentors.length,'位导师'],[schools.length,'所院校及研究所'],[distinct(papers),'篇论文']
   ].map(([n,label]) => `<span><b>${n.toLocaleString('zh-CN')}</b> ${label}</span>`).join('');
-  byId('reviewSummary').textContent = `${latestBatch} 新增 ${additions.length} 位 · ${reviewed.length} 位附论文 · ${mentors.filter(m => m.email).length} 个邮箱`;
+  byId('reviewSummary').textContent = `${latestBatch} 新增 ${additions.length} 位 · ${reviewed.length} 位附论文 · ${mentors.filter(m => m.project).length} 位附项目 · ${mentors.filter(m => m.email).length} 个邮箱`;
 
   function addOptions(select, options) {
     for (const value of options) {
@@ -60,6 +60,13 @@
   for (const m of mentors) schoolCounts.set(m.school, (schoolCounts.get(m.school) || 0) + 1);
   for (const school of schools) byId('mSchool').add(new Option(school + '（' + schoolCounts.get(school) + '）',school));
   byId('mSchool').addEventListener('change', () => refreshUnits());
+  const lastYear = Number(data.mentorUpdatedAt.slice(0,4));
+  byId('mYear').add(new Option(`近三年（${lastYear-2}–${lastYear}）`,'recent'));
+  function matchesYear(year, paper) {
+    if (!year || year === '1') return true;
+    if (year === 'recent') return paper.year >= lastYear-2 && paper.year <= lastYear;
+    return String(paper.year) === year;
+  }
   addOptions(byId('mYear'), [...new Set(papers.map(p=>p.year))].sort((a,b)=>b-a));
   const tags = new Set(mentors.flatMap(person => person.tags));
   const directions = directionRules.map(([label]) => label).filter(label => tags.has(label));
@@ -81,6 +88,13 @@
   const useButton = id => `<button class="btn btn-primary btn-sm use-mentor" type="button" data-mid="${esc(id)}">带入套磁信</button>`;
   const badges = labels => labels.map(label => `<span class="badge badge-blue">${esc(label)}</span>`).join('');
 
+  function projectHTML(person) {
+    const p = person.project;
+    if (!p) return '暂未收录';
+    return `<b>${esc(p.fund)} · ${p.start}–${p.end}</b><br>${esc(p.topic)}
+      <br><a href="${esc(person.url)}" target="_blank" rel="noopener noreferrer">查看项目出处 ↗</a>
+      <small> · ${esc(p.checkedAt)} 核对</small>`;
+  }
   function researchHTML(person) {
     if (!person.papers.length) return '';
     const years = person.papers.map(p => p.year);
@@ -94,7 +108,8 @@
     const expand = byId('mYear').value || byId('mKey').value.trim();
     return '<section class="mentor-research"><p><b>研究近况</b>' + esc(person.recent) + '</p>' +
       '<details' + (expand ? ' open' : '') + '><summary>相关论文 · ' + person.papers.length + ' 篇 <span>' +
-      range + '</span></summary><ul>' + articles + '</ul></details></section>';
+      range + '</span></summary><ul>' + articles + '</ul><small>题录核对于 ' +
+      esc(person.researchAt) + '，仅列部分成果。研究近况按档案全部题录归纳。</small></details></section>';
   }
   byId('mentorGrid').addEventListener('click', e => {
     const button = e.target.closest('.copy-paper');
@@ -170,6 +185,9 @@
     const rows = [
       ['单位与职称', m => [m.school,m.unit,m.title].filter(Boolean).map(esc).join('<br>')],
       ['研究方向', m => esc(m.dir || '未标明')],
+      ...(people.some(m=>m.team) ? [['团队与机构', m => esc(m.team || '待补充')]] : []),
+      ...(people.some(m=>m.programs) ? [['博士名录专业', m => m.programs?.map(esc).join('<br>') || '待补充']] : []),
+      ...(people.some(m=>m.project) ? [['主页所列项目', projectHTML]] : []),
       ['研究近况', m => esc(m.recent || '暂无已核对的研究近况')],
       ['收录论文', m => m.papers.map(p => `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${p.year} · ${esc(p.title)} ↗</a><small>${esc(p.journal)}</small>`).join('') || '暂未收录'],
       ['学生反馈', m => m.voices?.map(v => `<a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">${esc(v.topic)} ↗</a><small>${esc(v.role)} · ${v.student ? '具名' : '未署名'} · ${esc(v.date || '日期未标明')}</small>`).join('') || '暂无可核对的公开资料'],
@@ -196,6 +214,9 @@
       <div class="mentor-platform">${esc(person.school)}${person.unit ? ' · <a href="mentors.html?school=' + encodeURIComponent(person.school) + '&amp;unit=' + encodeURIComponent(mentorUnit(person)) + '#mentorLib" title="查看同院系导师">' + esc(person.unit) + '</a>' : ''}</div>
       ${person.tags.length ? '<div class="badges">' + badges(person.tags) + '</div>' : ''}
       <p class="mentor-dir">${esc(person.dir)}</p>
+      ${person.team ? `<p class="mentor-note"><b>团队与机构</b>　${esc(person.team)}</p>` : ''}
+      ${person.programs ? `<p class="mentor-note"><b>博士名录专业</b>　${person.programs.map(esc).join('、')}。硕士推免请另查当届简章。</p>` : ''}
+      ${person.project ? `<div class="mentor-note">${projectHTML(person)}</div>` : ''}
       ${researchHTML(person)}
       ${studentVoices(person)}
       ${person.question ? `<div class="tip"><b>阅读提示</b>　${esc(person.question)}</div>` : ''}
@@ -250,6 +271,9 @@
       if (school && school !== person.school) return false;
       if (unit && unit !== mentorUnit(person)) return false;
       if (state === 'expanded' && person.facultyAddedAt !== latestBatch) return false;
+      if (state === 'project' && !person.project) return false;
+      if (state === 'team' && !person.team) return false;
+      if (state === 'programs' && !person.programs?.length) return false;
       if (direction && !person.tags.includes(direction)) return false;
       if (state === 'saved' && !contacts[person.id]) return false;
       if (requireEmail && !person.email) return false;
@@ -259,11 +283,11 @@
       return true;
     }).map(person => {
       if ((!key && (!year || year === '1')) || !person.papers.length) return person;
-      const papers = person.papers.filter(p => (!year || year === '1' || String(p.year) === year)
+      const papers = person.papers.filter(p => matchesYear(year,p)
         && matchesMentorQuery(key, [person.searchable,'论文',paperText(p)].join(' ')));
       return {...person,papers};
     }).filter(person => {
-      return person.papers.length || (!year && matchesMentorQuery(key,person.searchable + ' ' + voiceText(person)));
+      return person.papers.length || (!year && matchesMentorQuery(key,person.searchable));
     });
     if (orderBy === 'year') results.sort((a,b) => newest(b) - newest(a));
     if (orderBy === 'school') results.sort((a,b) => schoolOrder.get(a.school) - schoolOrder.get(b.school));
@@ -280,7 +304,7 @@
     const feedbackMode = voices || /学生评价|学生反馈|指导风格/.test(key);
     const totalVoices = feedbackMode ? results.reduce((sum,m) =>
       sum + (m.voices || []).filter(v => voices !== 'named' || v.student).length,0) : 0;
-    const detail = feedbackMode ? totalVoices + ' 条学生评价' : totalPapers ? totalPapers + ' 篇论文' : '暂未收录论文';
+    const detail = [feedbackMode && totalVoices + ' 条学生评价', totalPapers && totalPapers + ' 篇论文'].filter(Boolean).join(' · ') || '暂未收录论文';
     byId('mCount').innerHTML = results.length
       ? `共 ${results.length} 位 · ${detail}${pages > 1 ? '<span class="result-range">，显示第 ' + (start+1) + '–' + (start+shown.length) + ' 位</span>' : ''}` : '共 0 位';
     byId('mEmpty').hidden = !!results.length;
@@ -288,7 +312,7 @@
       ? '当前条件下没有收录符合要求的学生评价。可放宽筛选条件，缺少公开资料不代表评价好坏。'
       : '没有符合全部条件的导师。可移除一个筛选条件，或使用更短的关键词。';
     if (!results.length && key.trim()) {
-      const matches = mentors.filter(m => matchesMentorQuery(key, m.searchable + ' ' + voiceText(m))
+      const matches = mentors.filter(m => matchesMentorQuery(key, m.searchable)
         || m.papers.some(p=>matchesMentorQuery(key, [m.searchable,'论文',paperText(p)].join(' '))));
       if (matches.length) {
         const retry = document.createElement('button');

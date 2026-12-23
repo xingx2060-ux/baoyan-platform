@@ -198,7 +198,7 @@
     }
     return [...counts].sort(([a],[b]) => Number(a === '未细分院系') - Number(b === '未细分院系') || a.localeCompare(b,'zh-CN'));
   };
-  window.mentorText = (school,m) => ['导师', school, m.name, m.unit, (m.unit || '') + m.name, m.title, m.dir, m.recent, m.email, ...mentorTags(m)].join(' ');
+  window.mentorText = (school,m) => ['导师', school, m.name, m.unit, (m.unit || '') + m.name, m.title, m.dir, m.recent, m.email, m.team, m.project?.fund, m.project?.topic, ...(m.programs || []), ...mentorTags(m)].join(' ');
   window.voiceText = m => m.voiceTopics?.length ? '学生评价 学生反馈 指导风格 ' + m.voiceTopics.join(' ') : '';
   window.campText = (c,docs) => {
     const info = campInfo(c);
@@ -282,13 +282,17 @@
           const voiceHit = !!m.voiceTopics?.length && !profileHit && hit(profile + ' ' + voiceText(m));
           if (voiceHit || profileHit) out.push({
             type:'导师', title:school + ' · ' + m.name,
-            sub:voiceHit ? '学生评价 · ' + m.voiceTopics.join('、') : [m.unit, m.title, m.recent || m.dir].filter(Boolean).join(' · '),
+            sub:voiceHit ? '学生评价 · ' + m.voiceTopics.join('、') : [m.unit, m.title,
+              m.project && !hit(profile.replace(m.project.topic,'').replace(m.project.fund,'')) ? m.project.topic : m.recent || m.dir].filter(Boolean).join(' · '),
             href:voiceHit ? href + '&voices=all' : href
           });
           for (const paper of m.papers || []) {
-            if (hit([profile,'论文',window.paperText(paper)].join(' '))) out.push({
+            const work = [profile,'论文',window.paperText(paper)].join(' ');
+            const direct = hit(work);
+            const combined = !direct && m.voiceTopics?.length && hit(work + ' ' + voiceText(m));
+            if (direct || combined) out.push({
               type:'论文', title:paper.title, sub:[paper.year,m.name,school,paper.journal].join(' · '),
-              href:href + '&paper=' + paper.year + '&work=' + encodeURIComponent(paper.title)
+              href:href + '&paper=' + paper.year + '&work=' + encodeURIComponent(paper.title) + (combined ? '&voices=all' : '')
             });
           }
         });

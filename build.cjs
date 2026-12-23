@@ -80,13 +80,32 @@ for (const [school,detail] of Object.entries(d.schoolExtra)) {
         seen.add(id);
       }
     }
+    if (person.project) {
+      const {topic,fund,start,end,checkedAt} = person.project;
+      assert(person.checkedAt && topic?.trim() && fund?.trim() && person.url && !person.snapshot &&
+        /^(?:https?:)\/\//.test(person.url) && /\.(edu|ac|cas)\.cn$/.test(new URL(person.url).hostname) &&
+        Number.isInteger(start) && Number.isInteger(end) && start <= end && start >= 1900 &&
+        /^\d{4}-\d{2}-\d{2}$/.test(checkedAt) && new Date(checkedAt).toISOString().startsWith(checkedAt),
+        '项目缺少题名、年份或出处 ' + label);
+    }
+    if (person.programs) {
+      assert(person.sourceUrl && person.programs.length && new Set(person.programs).size===person.programs.length &&
+        person.programs.every(s=>typeof s==='string' && /\d{4}/.test(s)), '专业代码或名录来源错误 ' + label);
+    }
+    if (person.team) assert(person.checkedAt && person.url && person.team.trim(), '团队缺少核对来源 ' + label);
     if (!person.papers) continue;
     assert(person.recent && person.researchAt && person.papers.length, '研究近况不完整 ' + label);
     assert(/^https?:/.test(person.url) && /\.(edu\.cn|cas\.cn|ac\.cn)$/.test(new URL(person.url).hostname),'请检查官网来源 ' + label);
     const titles = new Set();
+    const dois = new Set();
     for (const p of person.papers) {
       assert(p.title && !titles.has(p.title) && p.journal && Number.isInteger(p.year) && p.year <= Number(person.researchAt.slice(0,4)), '题录缺失、年份错误或重复 ' + label);
       assert(p.doi ? /^10\.\d+\/.+/.test(p.doi) && p.url==='https://doi.org/'+p.doi : p.url===person.url,'论文出处不匹配 ' + label);
+      if (p.doi) {
+        const key = p.doi.toLowerCase();
+        assert(!dois.has(key), '同一教师重复收录 DOI ' + label);
+        dois.add(key);
+      }
       titles.add(p.title);
     }
   }
@@ -100,7 +119,7 @@ const search = {
   notices:rows(d.notices,'id','title','school','college','subject','type','verified','deadline','deadlineTime'),
   posts:rows(d.posts,'id','title','summary','author','from','to'),
   mentorGroups:rows(d.mentorGroups,'id','school','platform','keywords'),
-  schoolExtra:extra(s=>({mentors:rows(s.mentors||[],'name','dir','title','unit','email','tags','recent','papers','catalogYear','voiceTopics')})),
+  schoolExtra:extra(s=>({mentors:rows(s.mentors||[],'name','dir','title','unit','email','tags','recent','papers','catalogYear','voiceTopics','team','programs','project')})),
   campPlan:{items:d.campPlan.items.map(i=>({id:i.id,docs:{list:i.docs?.list}}))},
   policy:{camps:rows(camps,'id','unit','name','due','deadline','fit','url','kind','tag','sourcePending','target','fitNote','event')},
   quiz:{questions:rows(d.quiz.questions,'id','course','level','q')}

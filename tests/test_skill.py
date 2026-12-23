@@ -21,8 +21,8 @@ class Advisor(unittest.TestCase):
         for f in ("SKILL.md", "agents/openai.yaml", "assets/application-plan.md", "references/evidence.md"):
             self.assertTrue((SKILL / f).is_file(), f)
         totals = run("check")
-        self.assertGreaterEqual(totals["有核对日期"], 869)
-        self.assertGreaterEqual(totals["论文去重"], 148)
+        self.assertGreaterEqual(totals["有核对日期"], 1400)
+        self.assertGreaterEqual(totals["论文去重"], 320)
         self.assertGreaterEqual(totals["学生反馈线索"], 16)
 
     def test_filters(self):
@@ -37,9 +37,21 @@ class Advisor(unittest.TestCase):
         self.assertTrue(all(m["papers"] and min(p["year"] for p in m["papers"]) >= 2023 for m in items))
 
     def test_history(self):
-        self.assertEqual(run("mentors", "--name", "王华明", "--school", "北京航空航天大学")["total"], 0)
-        item = run("mentors", "--name", "王华明", "--include-history", "--reviews", "all")["items"][0]
+        self.assertEqual(run("mentors", "--name", "梁嘉杰", "--school", "南开大学")["total"], 0)
+        item = run("mentors", "--name", "梁嘉杰", "--include-history")["items"][0]
         self.assertEqual(item["status"], "历史")
+
+    def test_research_and_voices(self):
+        item = run("mentors", "--topic", "10.7513/j.issn.1004-7638.2024.06.001",
+                   "--reviews", "all", "--since", "2024")["items"][0]
+        self.assertEqual(item["name"], "王华明")
+        self.assertEqual(item["school"], "北京航空航天大学")
+        self.assertTrue(item["papers"])
+        self.assertTrue(run("mentors", "--topic", "先进纤维材料全国重点实验室")["total"])
+        self.assertTrue(run("mentors", "--topic", "0805", "--name", "卞梦颖")["total"])
+        row = run("mentors", "--topic", "纳米层状钨铜", "--name", "韩铁龙", "--papers")["items"][0]
+        self.assertEqual(row["project"]["fund"], "国家自然科学基金")
+        self.assertLessEqual(row["project"]["start"], row["project"]["end"])
         self.assertTrue(item["voices"])
 
     def test_named(self):
