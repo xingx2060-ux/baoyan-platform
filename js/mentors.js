@@ -34,7 +34,9 @@
   byId('mVoices').options[2].text = '仅看具名评价（' + withVoices.filter(m=>m.voices.some(v=>v.student)).length + ' 位）';
   byId('voiceScope').textContent = `全库收录 ${withVoices.length} 位导师的 ${voiceCount} 条学生评价。资料来自校方公开报道和校友文章，可能偏向正面案例。日期为网页发布日期，个人经历不代表全组或当前情况。`;
   const schools = [...new Set(mentors.map(m => m.school))].sort((a,b) => a.localeCompare(b,'zh-CN'));
-  byId('mLibTotal').textContent = `${mentors.length} 位 · ${schools.length} 所院校及研究所 · ${distinct(papers)} 篇论文`;
+  byId('mLibTotal').innerHTML = [
+    [mentors.length,'位导师'],[schools.length,'所院校及研究所'],[distinct(papers),'篇论文']
+  ].map(([n,label]) => `<span><b>${n.toLocaleString('zh-CN')}</b> ${label}</span>`).join('');
   byId('reviewSummary').textContent = `${latestBatch} 新增 ${additions.length} 位 · ${reviewed.length} 位附论文 · ${mentors.filter(m => m.email).length} 个邮箱`;
 
   function addOptions(select, options) {
@@ -116,12 +118,80 @@
       <ul>${items}</ul><small>${entries.some(v=>v.quote) ? '引号内为原文摘录。' : ''}来源核对于 ${esc(person.voicesCheckedAt)}。</small>
     </details>`;
   }
+  // 同名导师以院校和姓名区分。只在当前标签页保留选择，不写入联系人或分享链接。
+  const compared = new Set();
+  const compareKey = 'by_mentor_compare';
+  try {
+    const ids = JSON.parse(sessionStorage.getItem(compareKey));
+    if (Array.isArray(ids)) ids.filter(id => peopleById.has(id)).slice(0,3).forEach(id => compared.add(id));
+  } catch { /* 受限的存储环境仍可在当前页面使用 */ }
+  function compareButton(person) {
+    const label = esc(person.school + ' ' + person.name);
+    const selected = compared.has(person.id);
+    return `<button type="button" class="compare-pick" data-compare="${esc(person.id)}"
+      aria-pressed="${selected}" aria-label="对比 ${label}">${selected ? '✓ 已选' : '＋ 对比'}</button>`;
+  }
+  function updateComparison(save = false) {
+    const size = compared.size;
+    if (save) for (const button of document.querySelectorAll('#mentorGrid [data-compare]')) {
+      const selected = compared.has(button.dataset.compare);
+      button.setAttribute('aria-pressed',String(selected));
+      button.textContent = selected ? '✓ 已选' : '＋ 对比';
+    }
+    byId('compareBar').hidden = !size;
+    byId('compareNames').innerHTML = [...compared].map(id => {
+      const m = peopleById.get(id);
+      const title = esc(m.school + ' ' + m.name);
+      return `<button type="button" data-compare="${esc(id)}" title="${title}" aria-label="移除 ${title}"><span>${esc(m.name)}</span> ×</button>`;
+    }).join('');
+    byId('compareStart').disabled = size < 2;
+    byId('compareStart').textContent = size < 2 ? '再选 1 位' : '对比 ' + size + ' 位';
+    if (!save) return;
+    try {
+      if (size) sessionStorage.setItem(compareKey,JSON.stringify([...compared]));
+      else sessionStorage.removeItem(compareKey);
+    } catch { /* 使用内存中的选择 */ }
+  }
+  byId('mentorLib').addEventListener('click',e => {
+    const pick = e.target.closest('[data-compare]');
+    if (pick) {
+      const id = pick.dataset.compare;
+      if (compared.has(id)) compared.delete(id);
+      else if (compared.size < 3) compared.add(id);
+      else return notifyUser('最多同时对比 3 位导师，请先移除一位。');
+    } else if (e.target.id === 'compareClear') compared.clear();
+    else return;
+    updateComparison(true);
+  });
+  const compareDialog = byId('mentorCompare');
+  byId('compareClose').onclick = () => compareDialog.close();
+  byId('compareStart').onclick = () => {
+    const people = [...compared].map(id => peopleById.get(id));
+    const rows = [
+      ['单位与职称', m => [m.school,m.unit,m.title].filter(Boolean).map(esc).join('<br>')],
+      ['研究方向', m => esc(m.dir || '未标明')],
+      ['研究近况', m => esc(m.recent || '暂无已核对的研究近况')],
+      ['收录论文', m => m.papers.map(p => `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${p.year} · ${esc(p.title)} ↗</a><small>${esc(p.journal)}</small>`).join('') || '暂未收录'],
+      ['学生反馈', m => m.voices?.map(v => `<a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">${esc(v.topic)} ↗</a><small>${esc(v.role)} · ${v.student ? '具名' : '未署名'} · ${esc(v.date || '日期未标明')}</small>`).join('') || '暂无可核对的公开资料'],
+      ['资料来源', m => esc(m.checkedAt ? m.checkedAt + ' 核对' : m.snapshot ? '官网索引 · 待复核' : '历史资料 · 待复核') + mentorSources(m)]
+    ];
+    byId('compareBody').innerHTML = `<p>展示完整档案，不限当前筛选条件。个人经历仅供参考，招生情况请向院系确认。</p>
+      ${people.length === 3 ? '<p class="compare-hint">左右滑动查看全部 3 位导师 →</p>' : ''}
+      <div class="compare-scroll" tabindex="0" role="region" aria-label="对比表，可横向滚动">
+      <table><thead><tr><th scope="col">导师</th>${people.map(m=>`<th scope="col">${esc(m.name)}<small>${esc(m.school)}</small></th>`).join('')}</tr></thead>
+      <tbody>${rows.map(([label,html])=>`<tr><th scope="row">${label}</th>${people.map(m=>'<td>'+html(m)+'</td>').join('')}</tr>`).join('')}</tbody></table></div>`;
+    compareDialog.showModal();
+  };
   function mentorCard(person) {
     const date = person.checkedAt ? `${esc(person.checkedAt)} 核对` : person.snapshot ? '官网索引 · 待复核' : '历史资料 · 待复核';
     return `<article class="card mentor-card">
       <div class="mentor-head">
-        <h3>${esc(person.name)} <small>${esc(person.title)}</small></h3>
-        <span class="mentor-date">${date}</span>
+        <div class="faculty-identity">
+          <span class="faculty-monogram" aria-hidden="true">${esc([...person.name][0])}</span>
+          <div><h3>${esc(person.name)} <small>${esc(person.title)}</small></h3>
+          <span class="mentor-date${person.checkedAt ? ' checked' : ''}">${date}</span></div>
+        </div>
+        ${compareButton(person)}
       </div>
       <div class="mentor-platform">${esc(person.school)}${person.unit ? ' · <a href="mentors.html?school=' + encodeURIComponent(person.school) + '&amp;unit=' + encodeURIComponent(mentorUnit(person)) + '#mentorLib" title="查看同院系导师">' + esc(person.unit) + '</a>' : ''}</div>
       ${person.tags.length ? '<div class="badges">' + badges(person.tags) + '</div>' : ''}
@@ -188,6 +258,7 @@
       if (state === 'reviewed' && !person.checkedAt) return false;
       return true;
     }).map(person => {
+      if ((!key && (!year || year === '1')) || !person.papers.length) return person;
       const papers = person.papers.filter(p => (!year || year === '1' || String(p.year) === year)
         && matchesMentorQuery(key, [person.searchable,'论文',paperText(p)].join(' ')));
       return {...person,papers};
@@ -197,6 +268,10 @@
     if (orderBy === 'year') results.sort((a,b) => newest(b) - newest(a));
     if (orderBy === 'school') results.sort((a,b) => schoolOrder.get(a.school) - schoolOrder.get(b.school));
     renderApplied();
+    for (const tab of document.querySelectorAll('[data-view]')) {
+      const active = tab.dataset.view === 'all' ? !year && !voices : tab.dataset.view === 'papers' ? !!year : !!voices;
+      tab.setAttribute('aria-pressed',String(active));
+    }
     const pages = Math.ceil(results.length / pageSize);
     page = Math.max(1, Math.min(pages,page));
     const start = (page-1) * pageSize;
@@ -206,12 +281,29 @@
     const totalVoices = feedbackMode ? results.reduce((sum,m) =>
       sum + (m.voices || []).filter(v => voices !== 'named' || v.student).length,0) : 0;
     const detail = feedbackMode ? totalVoices + ' 条学生评价' : totalPapers ? totalPapers + ' 篇论文' : '暂未收录论文';
-    byId('mCount').textContent = results.length
-      ? `共 ${results.length} 位 · ${detail}${pages > 1 ? '，显示第 ' + (start+1) + '–' + (start+shown.length) + ' 位' : ''}` : '共 0 位';
+    byId('mCount').innerHTML = results.length
+      ? `共 ${results.length} 位 · ${detail}${pages > 1 ? '<span class="result-range">，显示第 ' + (start+1) + '–' + (start+shown.length) + ' 位</span>' : ''}` : '共 0 位';
     byId('mEmpty').hidden = !!results.length;
     byId('mEmpty').textContent = feedbackMode
       ? '当前条件下没有收录符合要求的学生评价。可放宽筛选条件，缺少公开资料不代表评价好坏。'
       : '没有符合全部条件的导师。可移除一个筛选条件，或使用更短的关键词。';
+    if (!results.length && key.trim()) {
+      const matches = mentors.filter(m => matchesMentorQuery(key, m.searchable + ' ' + voiceText(m))
+        || m.papers.some(p=>matchesMentorQuery(key, [m.searchable,'论文',paperText(p)].join(' '))));
+      if (matches.length) {
+        const retry = document.createElement('button');
+        retry.className = 'btn btn-ghost btn-sm';
+        retry.type = 'button';
+        retry.textContent = '仅保留关键词，查看 ' + matches.length + ' 位导师';
+        retry.onclick = () => {
+          resetFilters();
+          byId('mKey').value = key;
+          filterMentors();
+          jump('mentorLib');
+        };
+        byId('mEmpty').append(retry);
+      }
+    }
     byId('voiceScope').hidden = !voices && !shown.some(m=>m.voices?.length);
     byId('mentorGrid').innerHTML = shown.map(mentorCard).join('');
     byId('mentorPager').hidden = pages < 2;
@@ -245,6 +337,29 @@
     byId(id).scrollIntoView({block:'start'});
   }
   byId('mKey').addEventListener('input',e => { if (!e.isComposing) filterMentors(); });
+  byId('mentorSearch').addEventListener('submit',e => {
+    e.preventDefault();
+    filterMentors();
+    byId('mKey').blur();
+    jump('mentorLib');
+  });
+  document.querySelector('.faculty-views').addEventListener('click',e => {
+    const view = e.target.closest('button')?.dataset.view;
+    if (!view) return;
+    byId('mYear').value = view === 'papers' ? byId('mYear').value || '1' : '';
+    byId('mVoices').value = view === 'voices' ? byId('mVoices').value || 'all' : '';
+    filterMentors();
+  });
+  const tools = byId('facultyTools');
+  document.addEventListener('click',e => {
+    if (!tools.contains(e.target) || e.target.closest('a')) tools.open = false;
+  });
+  tools.onkeydown = e => {
+    if (e.key === 'Escape') {
+      tools.open = false;
+      tools.querySelector('summary').focus();
+    }
+  };
   document.querySelector('.research-quick').addEventListener('click', e => {
     if (!e.target.matches('button')) return;
     resetFilters();
@@ -476,6 +591,7 @@
   if (group) byId('fKey').value = group.platform;
   renderContacts();
   renderMentors();
+  updateComparison();
   renderGroups();
   if (selectedWork && document.querySelector('.selected-work')) showTarget(document.querySelector('.selected-work'));
   else if (group) jump('groupLib');

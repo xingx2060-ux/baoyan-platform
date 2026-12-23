@@ -13,31 +13,48 @@
   <title>导师库、研究论文与套磁 · 保研直通车</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/portal.css">
+  <link rel="stylesheet" href="css/mentors.css">
 </head>
 <body data-page="mentors">
 
   <header class="site-header" id="site-header"><noscript><nav class="container fallback"><a href="index.html">首页</a> · <a href="admissions.html">招生信息</a> · <a href="camps.html">冬令营</a> · <a href="database.html">院校</a> · <a href="mentors.html">导师</a> · <a href="guide.html">攻略</a> · <a href="prep.html">面试</a> · <a href="quiz.html">自测</a> · <a href="community.html">经验</a> · <a href="my.html">我的保研</a><p>开启 JavaScript 可使用搜索、筛选和本机记录。</p></nav></noscript></header>
   <main id="main-content">
-    <section class="page-hero">
+    <section class="faculty-hero" aria-labelledby="facultyTitle">
       <div class="container">
-        <h1>导师库与研究论文</h1>
-        <p>按院系找导师，跨校查方向和论文。收录以材料及相关领域为主，推免名额请向院系确认。</p>
-        <nav class="mentor-jumps" aria-label="导师页导航">
-          <a href="#mentorLib">查导师</a><a href="mentors.html?paper=1#mentorLib">查论文</a><a href="mentors.html?voices=all#mentorLib">学生评价</a><a href="#myContacts">我的清单 <span id="savedTotal">0</span></a>
-          <a href="#generator">写套磁信</a><a href="#groupLib">查团队</a>
-          <a href="#reading">阅读指南</a><a href="#contactPlan">联系时间表</a>
-        </nav>
+        <img class="faculty-art" src="css/faculty.svg" width="470" height="260" alt="">
+        <h1 id="facultyTitle">导师库与研究论文</h1>
+        <div id="mLibTotal">按院系、方向与论文检索材料及相关领域导师</div>
+        <form id="mentorSearch" role="search" aria-label="检索导师与论文">
+          <span data-icon="search" data-size="22"></span>
+          <input type="search" id="mKey" aria-label="搜索院校、姓名、院系、研究方向、论文、期刊或 DOI" placeholder="搜导师、院校、方向、论文或 DOI" enterkeyhint="search" autocomplete="off">
+          <button type="submit" class="btn btn-primary">搜索</button>
+        </form>
+        <div class="research-quick" aria-label="快捷检索">
+          <span>试试搜索</span>
+          <button type="button">增材制造</button><button type="button">浙工大 氢脆</button><button type="button">深大 电池</button><button type="button">应化所 高分子</button><button type="button">复旦大学 化学系</button>
+        </div>
       </div>
     </section>
     <div class="container mentor-content">
       <section id="mentorLib" class="mentor-section">
-        <div class="section-head">
-          <h2>导师检索 <span class="m-lib-count" id="mLibTotal"></span></h2>
-          <span class="desc" id="reviewSummary"></span>
+        <div class="faculty-panel">
+        <div class="faculty-toolbar">
+          <div class="faculty-views" role="group" aria-label="检索范围">
+            <button type="button" data-view="all"><span data-icon="cap"></span>全部导师</button>
+            <button type="button" data-view="papers"><span data-icon="file" data-size="18"></span>研究论文</button>
+            <button type="button" data-view="voices"><span data-icon="message" data-size="18"></span>学生评价</button>
+          </div>
+          <nav class="faculty-links" aria-label="导师工具">
+            <a href="#myContacts"><span data-icon="list" data-size="17"></span>我的清单 <span id="savedTotal">0</span></a>
+            <a href="#generator"><span data-icon="edit" data-size="16"></span>写套磁信</a>
+            <details id="facultyTools">
+              <summary>更多工具<span data-icon="down" data-size="15"></span></summary>
+              <div><a href="#groupLib">查团队</a><a href="#reading">阅读指南</a><a href="#contactPlan">联系时间表</a></div>
+            </details>
+          </nav>
         </div>
         <div class="filter-bar faculty-filters">
-          <input type="text" id="mKey" aria-label="搜索姓名、院系、研究方向、论文、期刊或 DOI" placeholder="搜姓名、院系、方向、论文或 DOI" enterkeyhint="search">
-          <select id="mSchool" aria-label="院校或研究所"><option value="">全部院校及研究所</option></select>
+          <select id="mSchool" aria-label="院校或研究所"><option value="">院校与研究所</option></select>
           <select id="mUnit" aria-label="学院或研究机构"><option value="">全部院系及机构</option></select>
           <select id="mDir" aria-label="研究方向"><option value="">全部方向</option></select>
           <select id="mYear" aria-label="论文发表年份">
@@ -47,15 +64,12 @@
             <option value="">全部资料</option><option value="expanded">本次新增</option><option value="reviewed">已核对档案</option>
             <option value="saved">已加入清单</option>
           </select>
-          <button class="btn btn-ghost btn-sm" type="button" id="mClear">重置</button>
-        </div>
-        <div class="research-quick" aria-label="快捷检索">
-          <span>试试组合搜索</span>
-          <button type="button">浙工大 氢脆</button><button type="button">深大 电池</button><button type="button">应化所 高分子</button><button type="button">增材制造</button><button type="button">复旦大学 化学系</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="mClear"><span data-icon="refresh" data-size="16"></span>重置</button>
         </div>
         <div id="mApplied" class="mentor-applied" aria-label="已选条件" role="group" hidden></div>
+        </div>
         <div class="mentor-summary">
-          <span id="mCount" role="status"></span>
+          <h2>检索结果</h2><span id="mCount" role="status"></span>
           <label class="mentor-email"><input id="mEmail" type="checkbox">有公开邮箱</label>
           <select id="mVoices" aria-label="按学生评价筛选">
             <option value="">不限学生评价</option><option value="all">有学生评价</option><option value="named">仅看具名评价</option>
@@ -63,7 +77,6 @@
           <select id="mOrder" aria-label="导师排序">
             <option value="">综合排序</option><option value="year">论文年份优先</option><option value="school">院校名称排序</option>
           </select>
-          <a href="#myContacts">联系清单 ↓</a>
         </div>
         <p id="voiceScope" class="voice-scope" hidden></p>
         <div class="grid grid-2" id="mentorGrid"></div>
@@ -73,6 +86,16 @@
           <select id="pageNumber" aria-label="跳转到指定页"></select>
           <button type="button" id="mNext" class="btn btn-ghost btn-sm">下一页</button>
         </div>
+        <p class="faculty-scope">以材料及相关领域为主，推免名额请向院系确认。<span id="reviewSummary"></span></p>
+        <aside id="compareBar" hidden aria-label="已选导师">
+          <div id="compareNames"></div>
+          <button type="button" id="compareClear">清空</button>
+          <button type="button" class="btn btn-primary" id="compareStart" aria-haspopup="dialog"></button>
+        </aside>
+        <dialog id="mentorCompare" aria-labelledby="compareTitle">
+          <header><h2 id="compareTitle">导师对比</h2><button type="button" class="btn btn-ghost btn-sm" id="compareClose">关闭</button></header>
+          <div id="compareBody"></div>
+        </dialog>
       </section>
       <section id="myContacts" class="mentor-section">
         <div class="section-head"><h2>我的套磁清单</h2><span class="desc">导师和团队可分别记录进度，保存在当前浏览器。</span></div>

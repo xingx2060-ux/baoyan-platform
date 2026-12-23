@@ -128,6 +128,7 @@ const searchSrc = asset('js/search.js','window.SEARCH_DATA='+JSON.stringify(sear
 const assets = Object.fromEntries(['css/style.css','css/portal.css','js/main.js','js/home.js','js/core.js','js/mentors.js','js/backup.js','js/profile.js'].map(f=>[f,asset(f,load(f))]));
 files.set('favicon.svg',load('favicon.svg'));
 files.set('css/campus.svg',load('css/campus.svg'));
+for (const file of ['css/mentors.css','css/faculty.svg']) assets[file] = asset(file,load(file));
 const fallback = {
   index: d.notices.filter(n=>n.verified).map(n=>[n.school+' · '+n.title,n.url]),
   admissions:d.notices.filter(n=>n.verified).map(n=>[n.school+' · '+n.title,n.url]),

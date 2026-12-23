@@ -9,7 +9,7 @@ const pages = ['index','admissions','camps','database','mentors','guide','quiz',
 const types = {html:'text/html',js:'text/javascript',css:'text/css',svg:'image/svg+xml'};
 const server = http.createServer((req,res)=>{
   const file = req.url.slice(1).split('?')[0] || 'index.html';
-  if (!pages.includes(file) && !/^(?:favicon\.svg|css\/campus\.svg|(?:js|css)\/[a-z-]+(?:\.[a-f0-9]+)?\.(?:js|css))$/.test(file)) {
+  if (!pages.includes(file) && !/^(?:favicon\.svg|css\/(?:campus|faculty)(?:\.[a-f0-9]+)?\.svg|(?:js|css)\/[a-z-]+(?:\.[a-f0-9]+)?\.(?:js|css))$/.test(file)) {
     return res.writeHead(404).end();
   }
   fs.readFile(path.join(root,file),(e,data)=>{
@@ -80,7 +80,9 @@ async function run() {
     // 手机端冬令营直达、组合检索、筛选恢复与清空。
     await open('index.html');
     await click('.mobile-winter');
+    await page.waitForSelector('#planRows .plan-row');
     await page.fill('#campQuery','光机所 成绩单');
+    assert.equal(new URL(page.url()).searchParams.get('q'),'光机所 成绩单');
     assert.ok(await page.locator('.plan-row').count() >= 1);
     await page.reload();
     assert.equal(await page.inputValue('#campQuery'),'光机所 成绩单');
@@ -315,6 +317,47 @@ async function run() {
     }
     await click('#mClear');
     assert.equal(await page.inputValue('#mVoices'),'');
+    assert.ok((await page.locator('#mVoices').boundingBox()).width > 140);
+    await click('[data-view="papers"]');
+    assert.equal(await page.inputValue('#mYear'),'1');
+    await page.fill('#mKey','张政军');
+    await page.press('#mKey','Enter');
+    await click('#mEmpty button');
+    assert.equal(await page.inputValue('#mKey'),'张政军');
+    assert.equal(await page.inputValue('#mYear'),'');
+    await click('[data-view="voices"]');
+    assert.equal(await page.inputValue('#mVoices'),'all');
+    await click('#mentorGrid .compare-pick');
+    assert.ok(await page.isDisabled('#compareStart'));
+    await click('#mClear');
+    await page.fill('#mKey','张旭');
+    await click('#mentorGrid .compare-pick');
+    await page.reload();
+    assert.equal(await page.locator('#compareNames button').count(),2);
+    await click('#mentorGrid .compare-pick[aria-pressed=false]');
+    await click('#compareStart');
+    assert.equal(await page.locator('#compareBody thead th').count(),4);
+    assert.equal(await page.locator('#compareBody thead th:has-text("张旭")').count(),2);
+    assert.ok(await page.locator('#compareBody a[href*="1051/1732.htm"]').count());
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
+    await page.keyboard.press('Escape');
+    assert.ok(!await page.isVisible('#mentorCompare'));
+    await click('#mClear');
+    await click('#mentorGrid .compare-pick');
+    assert.equal(await page.locator('#compareNames button').count(),3);
+    await click('#compareNames button:last-child');
+    await click('#mentorGrid .compare-pick');
+    await click('#mNext');
+    await click('#compareStart');
+    assert.ok(await page.locator('#compareBody a[href*="doi.org"]').count());
+    await click('#compareClose');
+    await click('#compareClear');
+    await page.reload();
+    assert.ok(!await page.isVisible('#compareBar'));
+    await click('#facultyTools summary');
+    await click('#facultyTools a[href="#groupLib"]');
+    assert.equal(new URL(page.url()).hash,'#groupLib');
+    console.log('导师对比、同名区分、搜索放宽条件、跨页保留与移除通过');
     await page.setViewportSize({width:1280,height:900});
     await open('my.html#score');
     assert.equal(await page.inputValue('#qA3'),'0');
