@@ -9,7 +9,7 @@ const pages = ['index','admissions','camps','database','mentors','guide','quiz',
 const types = {html:'text/html',js:'text/javascript',css:'text/css',svg:'image/svg+xml'};
 const server = http.createServer((req,res)=>{
   const file = req.url.slice(1).split('?')[0] || 'index.html';
-  if (!pages.includes(file) && !/^(?:favicon\.svg|css\/(?:campus|faculty)(?:\.[a-f0-9]+)?\.svg|(?:js|css)\/[a-z-]+(?:\.[a-f0-9]+)?\.(?:js|css))$/.test(file)) {
+  if (!pages.includes(file) && !/^(?:favicon\.svg|css\/(?:campus|faculty)(?:\.[a-f0-9]+)?\.svg|(?:js|css)\/[a-z0-9-]+(?:\.[a-f0-9]+)?\.(?:js|css))$/.test(file)) {
     return res.writeHead(404).end();
   }
   fs.readFile(path.join(root,file),(e,data)=>{
@@ -82,6 +82,7 @@ async function run() {
     await click('.mobile-winter');
     await page.waitForSelector('#planRows .plan-row');
     await page.fill('#campQuery','光机所 成绩单');
+    await page.waitForURL(url=>url.searchParams.get('q')==='光机所 成绩单');
     assert.equal(new URL(page.url()).searchParams.get('q'),'光机所 成绩单');
     assert.ok(await page.locator('.plan-row').count() >= 1);
     await page.reload();
@@ -375,6 +376,93 @@ async function run() {
     assert.equal(await page.evaluate(d=>deadlineStatus(d,'17:00').days,deadline),0);
     await page.clock.setFixedTime(new Date(deadline+'T17:00:00+08:00'));
     assert.equal(await page.evaluate(d=>deadlineStatus(d,'17:00').text,deadline),'已截止');
+    // 时间固定在 2027-01-10 17:00 北京时间。测试个人日程与校院范围，勿使用真实用户数据。
+    await open('index.html');
+    await page.fill('#globalSearch','华农 成果认定');
+    await click('#gsResults a[href*="policy=scau"]');
+    await page.waitForSelector('#policyDetails [data-save="policy-scau-merit"]');
+    assert.match(await page.innerText('#policyDetails'),/人工智能与低空技术学院/);
+    assert.ok(await page.isDisabled('#planExport'));
+    await click('#policyDetails [data-save]');
+    assert.equal(await page.locator('#policyDetails [data-save]').count(),0);
+    await click('#policyDetails [data-show]');
+    await page.waitForSelector('#countdownGrid [data-event="policy-scau-merit"]');
+    assert.match(await page.innerText('#planMonth'),/2027 年 6 月/);
+    await click('[data-step="1"]');
+    assert.match(await page.innerText('#planMonth'),/2027 年 7 月/);
+    await click('#tab-policy');
+    await page.fill('#policyQuery','华工 六级');
+    assert.match(await page.innerText('#policyDetails'),/此前取得/);
+    assert.equal(await page.locator('#policyDetails [data-save]').count(),0);
+    await page.fill('#policyQuery','无此院系和学校');
+    assert.match(await page.innerText('#policyDetails'),/暂未收录/);
+    await click('#policyDetails [data-action=reset]');
+    await click('#policySchools [data-school=xidian]');
+    assert.equal(await page.locator('#policyDetails [data-save]').count(),2);
+    for (const width of [1440,1024,768,390,320]) {
+      await page.setViewportSize({width,height:850});
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+    }
+    await click('#policyDetails [data-review]');
+    assert.match(await page.inputValue('#planName'),/西安电子科技大学/);
+    await page.fill('#planName','测试任务 <em>仅文本</em>');
+    await page.fill('#planDate','2027-01-10');
+    await page.fill('#planTime','16:59');
+    await click('#planForm button.btn-primary');
+    assert.match(await page.innerText('#planError'),/已过/);
+    await page.fill('#planDate','2027-01-17');
+    await page.fill('#planTime','18:00');
+    await click('#planForm button.btn-primary');
+    await page.waitForSelector('#countdownGrid [data-event^=task-]');
+    assert.equal(await page.locator('.event-info h3 em').count(),0);
+    assert.match(await page.innerText('#planHint'),/1 项提醒/);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
+    const download = async selector => {
+      const event = page.waitForEvent('download');
+      await click(selector);
+      return fs.readFileSync(await (await event).path(),'utf8');
+    };
+    const ics = (await download('#planExport')).replace(/\r\n /g,'');
+    assert.equal(ics.match(/BEGIN:VEVENT/g).length,2);
+    assert.match(ics,/DTSTART:20270117T100000Z/);
+    assert.match(ics,/DTSTART;VALUE=DATE:20270630/);
+    for (const n of [30,7,3,1]) assert.ok(ics.includes('TRIGGER:-P'+n+'D'));
+    assert.equal(ics.match(/BEGIN:VALARM/g).length,7);
+    await page.reload();
+    await click('[data-scope=mine]');
+    assert.equal(await page.locator('.plan-entry').count(),2);
+    await click('[data-event^=task-] [data-action=toggle]');
+    await click('[data-scope=done]');
+    assert.equal(await page.locator('.plan-entry').count(),1);
+    await click('.plan-entry [data-action=toggle]');
+    await click('[data-scope=mine]');
+    await click('[data-action=edit]');
+    await page.fill('#planName','个人任务更新');
+    await click('#planForm button.btn-primary');
+    await open('index.html');
+    assert.match(await page.innerText('#planAlert'),/1 项提醒/);
+    await open('my.html#backup');
+    const backup = JSON.parse(await download('#btnExportAll'));
+    assert.equal(Object.keys(backup.data.by_schedule).length,2);
+    await click('#tab-countdown');
+    await click('[data-scope=mine]');
+    page.once('dialog',d=>d.accept());
+    await click('[data-event^=task-] [data-action=remove]');
+    assert.equal(await page.locator('.plan-entry').count(),1);
+    await click('#tab-backup');
+    const restore = obj => page.setInputFiles('#importFile',{name:'test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(obj))});
+    await restore({app:backup.app,version:2,data:{by_schedule:{'task-bad':{date:'2027-02-30',title:'非法日期',time:'',done:false}}}});
+    await page.waitForSelector('#backupStatus.err');
+    assert.equal(await page.evaluate(()=>Object.keys(Local.read('by_schedule')).length),1);
+    page.once('dialog',d=>d.accept());
+    await Promise.all([page.waitForEvent('load'),restore(backup)]);
+    assert.equal(await page.evaluate(()=>Object.keys(Local.read('by_schedule')).length),2);
+    await open('mentors.html#myContacts');
+    await click('#magnetList a[href*="follow="]');
+    await page.waitForSelector('#planDialog[open]');
+    assert.match(await page.inputValue('#planName'),/跟进联系/);
+    await click('#planCancel');
+    console.log('校院政策、截止日期、日历增删改、跟进、备份恢复与 ICS 导出通过');
     await open('camps.html');
     assert.equal(await page.evaluate(()=>SITE_DATA.policy.camps.some(c=>campInfo(c).uncertain && campInfo(c).apply)),false);
     await open('quiz.html');

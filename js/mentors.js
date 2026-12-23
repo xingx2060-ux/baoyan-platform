@@ -442,6 +442,7 @@
             ${statusOptions.map(s => `<option${s === contacts[id] ? ' selected' : ''}>${s}</option>`).join('')}
           </select>
           ${person ? useButton(id) : ''}
+            <a class="btn btn-ghost btn-sm" href="my.html?follow=${encodeURIComponent(id)}#countdown">安排跟进</a>
           <button class="btn btn-ghost btn-sm magnet-remove" type="button" data-gid="${esc(id)}">移出</button>
         </div>
       </div></div>`;

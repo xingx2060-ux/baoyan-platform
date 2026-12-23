@@ -22,17 +22,16 @@
     if (alias) return alias;
     return cardName(c).replace(/^中国科学院/,'中科院');
   };
-  function activeItems() {
-    const items = camps.filter(c=>isCampOpen(c) && !campInfo(c).uncertain).map(c=>({title:shortUnit(c),due:c.due,
-      label:campInfo(c).label,href:campHref(c)}));
-    for (const n of official.filter(n=>noticeInfo(n).active)) {
-      items.push({title:n.school+' · '+n.college,due:n.deadline,
-        label:n.type+' · '+noticeInfo(n).text,href:'admissions.html?id='+encodeURIComponent(n.id)});
-    }
-    return items.sort(byDate);
-  }
   function renderDeadlines() {
-    const items = activeItems();
+    const events = Schedule.list().filter(x=>!x.done && x.days>=0);
+    const alerts = events.filter(Schedule.remind);
+    $('planAlert').hidden = !alerts.length;
+    $('planAlert').textContent = alerts.length+' 项提醒';
+    const items = events.map(x=>{
+      const c = x.campId && camps.find(c=>campKey(c)===x.campId);
+      return {title:c?shortUnit(c):x.title,due:x.date,label:(x.mine?'我的 · ':'')+(c?campInfo(c).label:x.kind),
+        href:x.href || 'my.html#countdown'};
+    });
     $('openNow').innerHTML = items.slice(0,4).map(({title,due,label,href})=>{
       const days = deadlineStatus(due).days;
       const remain = days===0?'今日截止':days===1?'明日截止':'剩 '+days+' 天';
@@ -94,6 +93,8 @@
   }
   refresh();
   window.addEventListener('campchange',refresh);
+  window.addEventListener('pageshow',e=>{ if (e.persisted) renderDeadlines(); });
+  window.addEventListener('storage',e=>{if(!e.key || [Schedule.key,'by_camp_plan'].includes(e.key)) renderDeadlines();});
 
   // 精选用于展示不同专业方向，未使用或模拟点击热度。
   const featured = ['清华大学','哈尔滨工业大学','西北工业大学','北京科技大学'];

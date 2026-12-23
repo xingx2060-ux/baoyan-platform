@@ -129,7 +129,8 @@
     '应物所': '上海应用物理', '科学岛': '合肥物质', '脑所': '脑科学与类脑',
     '华中大': '华中科技大学', '武理': '武汉理工大学', '合工大': '合肥工业大学',
     '山大': '山东大学', '厦大': '厦门大学', '南科大': '南方科技大学',
-    '燕大': '燕山大学', '宁波材料所': '宁波材料技术与工程研究所', '上硅所': '上海硅酸盐研究所'
+    '燕大': '燕山大学', '宁波材料所': '宁波材料技术与工程研究所', '上硅所': '上海硅酸盐研究所',
+    '华农':'华南农业大学', '西电':'西安电子科技大学', '长理':'长沙理工大学', '广药':'广东药科大学'
   };
 
   // 保留原词命中。简称后可直接接姓名或方向，例如“浙工大氢脆”。
@@ -215,6 +216,10 @@
       '</div>';
   };
 
+  window.policySearchText = s => ['2028届 推免提前 保研政策 校内推荐',s.school,s.unit,s.timing,
+    s.english && '英语 外语 六级 四级 四六级',s.english,s.merit && '竞赛 加分 科研 成果认定',s.merit,
+    s.other,...s.deadlines.map(d=>d.title+' '+d.date)].join(' ');
+
   function initGlobalSearch() {
     // 桌面端在顶栏，窄屏收进汉堡菜单——两处共用同一套检索逻辑
     bindSearch(document.getElementById('globalSearch'), document.getElementById('gsResults'), '.global-search');
@@ -241,6 +246,15 @@
       const k = kw.toLowerCase();
       const hit = t => window.matchesMentorQuery(k,String(t || ''));
       const out = [];
+      if (hit('申请日历 个人任务 截止提醒 提醒 导师跟进')) {
+        out.push({type:'工具',title:'申请日历',sub:'个人任务、导师跟进和截止提醒',href:'my.html#countdown'});
+      }
+      if (hit('2028届 推免提前 保研政策 时间线 成果认定 六级 英语')){
+        out.push({type:'政策',title:'2028 届推免时间调整',sub:'逐校查阅院系原文',href:'my.html#policy'});
+      }
+      for (const s of D.policy2028 || []) {
+        if (hit(policySearchText(s))) out.push({type:'政策',title:s.school+' · 2028 届推免',sub:s.unit,href:'my.html?policy='+s.id+'#policy'});
+      }
       (D.schools || []).forEach(s => {
         if (hit(s.name + s.subjects.join('') + (s.strengths || '')))
           out.push({ type: '院校', title: s.name, sub: `${s.level} · ${s.region} · ${s.subjects.slice(0, 2).join('/')}`, href: 'database.html?m=' + encodeURIComponent(s.name) });
@@ -587,6 +601,7 @@
   // 每个北京时间整分钟核对一次，仅在日期或项目状态改变时重绘。
   const timedNotices = (SITE_DATA.notices || []).filter(n=>n.verified);
   const campSignature = () => [Math.floor((Date.now()+28800000)/86400000),
+    window.Schedule?.list().filter(x=>x.mine && !x.done && x.time).map(x=>x.days).join(','),
     ...timedNotices.map(n => deadlineStatus(n.deadline,n.deadlineTime).text),
     ...(SITE_DATA.policy?.camps || []).map(c => campInfo(c).group)].join('|');
   let last = campSignature();

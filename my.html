@@ -14,6 +14,7 @@
   <title>我的保研 · 保研直通车</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/portal.css">
+  <link rel="stylesheet" href="css/plan.css">
 </head>
 <body data-page="my">
 
@@ -24,7 +25,7 @@
     <div class="container hero-my-inner">
       <div>
         <h1>我的保研</h1>
-        <p>在这台设备上管理收藏、投递进度和申请材料。换设备前请先导出备份。</p>
+        <p>管理申请日程、投递进度与材料。记录仅保存在当前浏览器。</p>
       </div>
       <div class="hero-chips" id="heroChips" aria-label="我的档案速览"></div>
     </div>
@@ -48,13 +49,13 @@
   <!-- 板块切换：点一个只显示对应内容，不再长页滚动 -->
   <nav class="toc-bar" aria-label="板块切换">
     <div class="toc-inner" id="myTabs" role="tablist">
-      <button type="button" class="tab-btn active" data-tab="countdown" role="tab" aria-selected="true">概览</button>
+      <button type="button" class="tab-btn active" data-tab="countdown" role="tab" aria-selected="true">申请日历</button>
+      <button type="button" class="tab-btn" data-tab="policy" role="tab" aria-selected="false">2028 届政策</button>
       <button type="button" class="tab-btn" data-tab="volunteer" role="tab" aria-selected="false">志愿</button>
       <button type="button" class="tab-btn" data-tab="check" role="tab" aria-selected="false">材料</button>
       <button type="button" class="tab-btn" data-tab="score" role="tab" aria-selected="false">计分器</button>
       <button type="button" class="tab-btn" data-tab="winter" role="tab" aria-selected="false">冬令营</button>
       <button type="button" class="tab-btn" data-tab="summer" role="tab" aria-selected="false">夏令营</button>
-      <button type="button" class="tab-btn" data-tab="policy" role="tab" aria-selected="false">政策</button>
       <button type="button" class="tab-btn" data-tab="roadmap" role="tab" aria-selected="false">路线图</button>
       <button type="button" class="tab-btn" data-tab="priority" role="tab" aria-selected="false">待办建议</button>
       <button type="button" class="tab-btn" data-tab="comp" role="tab" aria-selected="false">竞赛</button>
@@ -67,19 +68,46 @@
     <div class="container">
 
       <div class="tab-pane" data-pane="countdown" role="tabpanel" hidden>
-      <div id="secCountdown" class="section-head"><h2>我的投递</h2><a href="camps.html" class="more">管理冬令营进度 →</a></div>
+      <section id="secCountdown" aria-labelledby="scheduleTitle">
+        <div class="plan-heading">
+          <h2 id="scheduleTitle">申请日历</h2>
+          <a href="#policy" class="policy-jump"><i data-icon="news" data-size="17"></i>查本校推免安排<i data-icon="next" data-size="14"></i></a>
+          <div class="plan-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="planExport"><i data-icon="calendar" data-size="16"></i>导出日历</button>
+            <button type="button" class="btn btn-primary btn-sm" id="planAdd" aria-haspopup="dialog">＋ 添加任务</button>
+          </div>
+        </div>
+        <div class="plan-layout">
+          <div class="month-panel">
+            <div class="month-nav">
+              <h3 id="planMonth"></h3>
+              <button type="button" data-step="-1" aria-label="上个月">‹</button>
+              <button type="button" data-step="0">今天</button>
+              <button type="button" data-step="1" aria-label="下个月">›</button>
+            </div>
+            <div class="month-grid" id="monthGrid" role="group" aria-labelledby="planMonth"></div>
+            <div class="plan-legend"><span>我的日程</span><span>项目截止</span><span>今日</span></div>
+          </div>
+          <div class="agenda-panel">
+            <div class="plan-views" role="group" aria-label="日程类型">
+              <button type="button" data-scope="upcoming">近期节点</button>
+              <button type="button" data-scope="mine">我的日程</button>
+              <button type="button" data-scope="done">已完成</button>
+            </div>
+            <div id="planDay" hidden></div>
+            <div id="countdownGrid" aria-live="polite"></div>
+            <div class="plan-foot" id="planHint"></div>
+          </div>
+        </div>
+        <div class="plan-notes"><i data-icon="bell" data-size="18"></i><span>按北京时间倒计时。提前 30、7、3、1 天在站内提醒，导出后请导入系统日历并检查通知权限。日期变更需重新导入。</span></div>
+        <div class="follow-summary" id="followSummary"></div>
+      </section>
+      <div class="section-head"><h2>我的投递</h2><a href="camps.html" class="more">管理冬令营进度 →</a></div>
       <div id="applicationOverview" class="card"></div>
       <div class="camp-board" id="campBoard"></div>
       <!-- 每日核查状态 + 每日一刷：打开本页第一眼先看这里 -->
       <div class="daily-strip" id="dailyStrip"></div>
 
-      <!-- 倒计时 -->
-      <div class="section-head">
-        <h2>关键节点倒计时</h2>
-        <span class="desc">区分官方截止日期与个人准备节点</span>
-      </div>
-      <div class="grid grid-3" id="countdownGrid"></div>
-      <div class="cycle-hint" id="pastMilestone" style="display:none;"></div>
       </div>
 
       <div class="tab-pane" data-pane="priority" role="tabpanel" hidden>
@@ -106,15 +134,25 @@
 
       <div class="tab-pane" data-pane="policy" role="tabpanel" hidden>
       <div id="policySection">
-        <div class="section-head" style="margin-top: 44px;">
-          <h2>2028 届推免安排与来源</h2>
-          <span class="desc">按已公布的高校通知整理</span>
+        <div class="plan-heading"><h2>2028 届推免时间调整</h2><a href="#countdown" class="policy-jump">我的申请日历<i data-icon="next" data-size="15"></i></a></div>
+        <div class="policy-phases">
+          <div><i data-icon="file"></i><div><b>成果与英语认定</b><span>截止日因校而异，先查本校要求</span></div></div>
+          <div><i data-icon="school"></i><div><b>校内推荐</b><span>部分高校计划 2027 年 7 月底前完成</span></div></div>
+          <div><i data-icon="calendar"></i><div><b>全国系统 · 待公布</b><a href="https://yz.chsi.com.cn/tm/" target="_blank" rel="noopener">查研招网当届公告 ↗</a></div></div>
         </div>
-        <div class="policy-panel" id="policyChanges"></div>
+        <div class="policy-browser">
+          <div class="policy-choices">
+            <label class="policy-field"><i data-icon="search" data-size="18"></i><input id="policyQuery" type="search" aria-label="检索院校、四六级或成果认定" placeholder="搜院校、四六级、成果认定"></label>
+            <div id="policyCount" role="status"></div>
+            <div id="policySchools" role="group" aria-label="已收录校院通知"></div>
+          </div>
+          <div id="policyDetails" aria-live="polite"></div>
+        </div>
+        <details class="policy-more"><summary>推免流程与政策出处</summary><div class="policy-panel" id="policyChanges"></div></details>
 
         <div class="section-head" style="margin-top: 34px;">
           <h2>新旧时间线对照</h2>
-          <span class="desc">左边是你学长学姐的节奏，右边是你要走的节奏</span>
+          <span class="desc">高校公布的时间范围仅供准备参考，具体时间以本校和目标院系通知为准。</span>
         </div>
         <div class="card policy-table-wrap" style="padding: 0;">
           <table class="policy-table">
@@ -233,7 +271,7 @@
           <option value="">全部</option>
           <option value="near">90 天内有节点</option>
           <option value="far">90 天后</option>
-          <option value="done">本届已结束</option>
+          <option value="done">已过参考期</option>
         </select>
         <span class="desc" style="font-size:12.5px; color:var(--text-light);"><span class="badge badge-green" style="font-size:11px;">✓已核实</span> = 附官方来源链接 · <span class="badge badge-gray" style="font-size:11px;">推算</span> = 按往年规律，以官网为准</span>
       </div>
@@ -285,7 +323,7 @@
         <span class="desc">收藏、清单、梯度、题库进度都只存在这台设备的浏览器里</span>
       </div>
       <div class="card backup-card">
-        <p>备份含本机档案、已保存的试算参数及申请记录，不含未保存的试算与邮件草稿。请妥善保管，换设备前导出，恢复前确认覆盖范围。</p>
+        <p>备份含本机档案、日历任务、已保存的试算参数及申请记录，不含未保存的试算与邮件草稿。请妥善保管，换设备前导出，恢复前确认覆盖范围。</p>
         <div class="backup-actions">
           <button class="btn btn-primary btn-sm" id="btnExportAll">导出全部数据（.json）</button>
           <button class="btn btn-ghost btn-sm" type="button" onclick="document.getElementById('importFile').click()">导入备份</button>
@@ -299,10 +337,24 @@
     </div>
   </section>
 
+        <dialog id="planDialog" aria-labelledby="planTitle">
+          <form id="planForm">
+            <h2 id="planTitle">添加个人任务</h2>
+            <label>任务名称<input required id="planName" maxlength="80" autocomplete="off" placeholder="例如，向教务处核实六级成绩认定要求"></label>
+            <div class="plan-fields">
+              <label>日期<input required type="date" min="2000-01-01" max="2100-12-31" id="planDate"></label>
+              <label>时间（选填）<input type="time" id="planTime"></label>
+            </div>
+            <p>这是你自己设置的计划。未填时间时按全天处理。</p>
+            <p id="planError" role="alert"></p>
+            <div class="plan-actions"><button type="button" class="btn btn-ghost" id="planCancel">取消</button><button class="btn btn-primary">保存任务</button></div>
+          </form>
+        </dialog>
   </main>
   <footer class="site-footer" id="site-footer"></footer>
 
   <script src="js/data.js"></script>
+  <script src="js/policy2028.js"></script>
   <script src="js/faculty.js"></script>
   <script src="js/research.js"></script>
   <script src="js/voices.js"></script>
@@ -534,7 +586,7 @@
             <div class="uc-stat"><b>${UC.direct}</b><span>所官网直连</span></div>
             <div class="uc-stat uc-zero"><b>0</b><span>所发布冬令营</span></div>
             <div class="uc-stat"><b>${fails.length}</b><span>所未核实</span></div>
-            <p class="uc-why">十一月各校官网在办的是 <b>2027 博士招生</b>和海外研学营——因为 2027 届推免 9—10 月就结束了。你的 2028 届冬令营，高校侧历来要等到 12 月上中旬才零星发。</p>
+            <p class="uc-why">以下是 2026 年 11 月抽查的历史快照。查看 <a href="camps.html">冬令营项目清单</a> 核对后续公告。</p>
           </div>
           <div class="uc-table">
             ${rows.map(r => `
@@ -649,46 +701,8 @@
         </div>`).join('');
     })();
 
-    /* ---------------- 倒计时 ---------------- */
-    function countdown() {
-    const camps = (D.policy?.camps || [])
-      .filter(c => c.kind !== 'other' && window.isCampOpen(c) && !campInfo(c).uncertain)
-      .sort((a, b) => a.due.localeCompare(b.due));
-    const milestones = [
-      ...camps.slice(0, 3).map(c => ({ name: c.unit, date: c.due, detail: c.deadline,
-        desc: campInfo(c).label + ' · 请核对主办方公告。', urgent:true })),
-      { name: '材料整理目标', date: '2027-06-30',
-        desc: '参考已公布的部分高校时间。孝彭书院成果和英语成绩认定等当届通知。' },
-      { name: '校内推荐准备节点', date: '2027-07-31',
-        desc: '多校公布 7 月底前完成。留意本校申请和公示的具体日期。' }
-    ];
-    const ms = milestones
-      .map(m => ({ ...m, days: window.deadlineStatus(m.date, m.detail).days }))
-      .sort((a, b) => a.date.localeCompare(b.date));
-    const upcoming = ms.filter(m => m.days >= 0);
-    const past = ms.filter(m => m.days < 0);
-
-    document.getElementById('countdownGrid').innerHTML = upcoming.map(m => `
-      <div class="card countdown-card${m.urgent ? ' urgent' : ''}">
-        <div class="cd-num">${m.days === 0 ? "今天" : m.days}</div>
-        <div class="cd-unit">${m.days ? "天后" : "请核对具体时刻"}</div>
-        <h3>${m.name}</h3>
-        <div class="cd-date">${m.date}</div>
-        <p>${m.desc}</p>
-      </div>`).join('');
-
-    const pastEl = document.getElementById('pastMilestone');
-    pastEl.style.display = 'none';
-    if (past.length) {
-      pastEl.style.display = '';
-      pastEl.innerHTML = `已结束：${past.map(m => `${m.name}（${m.date}）`).join('、')}。留作时间参考——`
-        + (upcoming[0] ? `现在最该盯的是「${upcoming[0].name}」，还有 ${upcoming[0].days} 天。` : '等下一届通知发布后再更新。');
-    }
-
-    }
-    countdown();
     window.addEventListener('campchange', () => {
-      refreshProfile(Local.read('by_profile')); campBoard(); countdown(); renderComps();
+      refreshProfile(Local.read('by_profile')); campBoard(); renderComps();
       for (const row of document.querySelectorAll('#campList .camp-card')) {
         const c = D.policy.camps.find(item=>campHref(item)===row.querySelector('a')?.getAttribute('href'));
         if (c) {
@@ -718,7 +732,7 @@
       const enriched = window.SITE_DATA.competitions.map(c => ({ ...c, next: compNext(c) }));
       const done = enriched.filter(c => !c.next).length;
       document.getElementById('compProgress').textContent =
-        `${done} 项已结束 · ${enriched.length - done} 项可参加`;
+        `${done} 项已过参考期 · ${enriched.length - done} 项有后续节点`;
 
       const list = enriched.filter(c => {
         if (cat && c.cat !== cat) return false;
@@ -734,7 +748,7 @@
 
       document.getElementById('compEmpty').style.display = list.length ? 'none' : 'block';
       document.getElementById('compGrid').innerHTML = list.map(c => {
-        const badge = c.next
+        const badge = !c.verified ? '<span class="badge badge-gray">往年推算 · 待核实</span>' : c.next
           ? (c.next.days <= 30
             ? `<span class="badge badge-red">距${c.next.label}仅 ${c.next.days} 天</span>`
             : c.next.days <= 120
@@ -743,7 +757,7 @@
           : '<span class="badge badge-gray">本届已结束</span>';
         const evLine = c.events.map(ev => {
           const past = deadlineStatus(ev.date).days < 0;
-          return `<div class="comp-ev${past ? ' past' : ''}"><span>${ev.label}</span><b>${ev.date}</b></div>`;
+          return `<div class="comp-ev${past ? ' past' : ''}"><span>${ev.label}</span><b>${c.verified ? ev.date : ev.date.slice(0,7) + '（参考）'}</b></div>`;
         }).join('');
         return `
         <div class="card comp-card">
@@ -1341,7 +1355,7 @@
         const target = document.getElementById(id);
         if (!target) return false;
         requestAnimationFrame(function () {
-          const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - 122);
+          const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - 140);
           if (Math.abs(window.scrollY - top) > 4) window.scrollTo({ top: top, behavior: 'instant' });
         });
         return true;
@@ -1442,6 +1456,9 @@
       els.forEach(el => io.observe(el));
     })();
   </script>
+  <script src="js/schedule.js"></script>
+  <script src="js/plan-calendar.js"></script>
+  <script src="js/planner.js"></script>
   <script src="js/backup.js"></script>
 </body>
 </html>

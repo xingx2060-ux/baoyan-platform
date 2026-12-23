@@ -11,6 +11,7 @@ const root = origin && new URL(origin);
 if (root) assert(['http:','https:'].includes(root.protocol) && !root.search && !root.hash && !root.username && !root.password && root.pathname.endsWith('/'), '站点根网址需以 / 结束，不含凭证、查询参数或片段');
 global.window = {};
 require('./js/data.js');
+require('./js/policy2028.js');
 require('./js/faculty.js');
 require('./js/research.js');
 require('./js/voices.js');
@@ -94,6 +95,7 @@ const counts = {notices:d.notices.length,schools:d.schools.length,posts:d.posts.
   quiz:d.quiz.questions.length,mentors:Object.values(d.schoolExtra).reduce((n,s)=>n+(s.mentors?.length||0),0)};
 const compactCamps = rows(camps,'id','unit','name','due','deadline','fit','url','kind','tag','sourcePending');
 const search = {
+  policy2028:d.policy2028,
   schools:rows(d.schools,'name','level','region','subjects','strengths'),
   notices:rows(d.notices,'id','title','school','college','subject','type','verified','deadline','deadlineTime'),
   posts:rows(d.posts,'id','title','summary','author','from','to'),
@@ -114,7 +116,7 @@ const pages = {
   prep:{prep:d.prep},
   quiz:{quiz:d.quiz},
   mentors:{...pick(d,['contactMail','contactTimeline','mentorGroups','mentorUpdatedAt','emailTemplates']),schoolExtra:extra(s=>({mentors:s.mentors}))},
-  my:{...pick(d,['timeline','competitions','notices','a2Rule','a3Rule']),policy:{...d.policy,camps:rows(camps,'id','unit','name','due','deadline','fit','url','kind','tag','target','sourcePending')},
+  my:{...pick(d,['timeline','competitions','notices','a2Rule','a3Rule']),mentorGroups:rows(d.mentorGroups,'id','platform'),policy:{...d.policy,camps:rows(camps,'id','unit','name','due','deadline','fit','url','kind','tag','target','sourcePending')},
     schools:rows(d.schools,'name','level','region','subjects','quota'),schoolExtra:extra(s=>({friendly:s.friendly}))}
 };
 const files = new Map();
@@ -129,6 +131,20 @@ const assets = Object.fromEntries(['css/style.css','css/portal.css','js/main.js'
 files.set('favicon.svg',load('favicon.svg'));
 files.set('css/campus.svg',load('css/campus.svg'));
 for (const file of ['css/mentors.css','css/faculty.svg']) assets[file] = asset(file,load(file));
+for (const file of ['css/plan.css','js/schedule.js','js/plan-calendar.js','js/planner.js']) assets[file] = asset(file,load(file));
+const policyIds = new Set();
+for (const s of d.policy2028) {
+  const url = new URL(s.url);
+  assert(url.protocol==='https:' && url.hostname.endsWith('.edu.cn') && !url.username && !url.password && s.school && s.unit && s.source, '政策来源不完整');
+  for (const item of [s,...s.deadlines]) {
+    assert(/^[a-z0-9-]+$/.test(item.id) && !policyIds.has(item.id), '政策 ID 无效或重复');
+    policyIds.add(item.id);
+    const day = item===s ? item.checkedAt : item.date;
+    assert(/^\d{4}-\d{2}-\d{2}$/.test(day) && new Date(day).toISOString().slice(0,10)===day, '政策日期无效');
+  }
+}
+pages.my.policy2028 = d.policy2028;
+pages.index.policy2028 = d.policy2028;
 const fallback = {
   index: d.notices.filter(n=>n.verified).map(n=>[n.school+' · '+n.title,n.url]),
   admissions:d.notices.filter(n=>n.verified).map(n=>[n.school+' · '+n.title,n.url]),
@@ -150,7 +166,7 @@ for (const [name,data] of Object.entries(pages)) {
   assert.equal((html.match(/<main(?:\s|>)/g)||[]).length,1,file+' 主内容区域数量异常');
   const payload = {cycle:d.cycle,links:d.links,policy:{camps:compactCamps},searchSrc,...data};
   const dataSrc = asset('js/'+name+'-data.js','window.SITE_DATA='+JSON.stringify(payload)+';');
-  html = html.replace(/<script src="js\/(?:faculty|research|voices)\.js"><\/script>/g, '');
+  html = html.replace(/<script src="js\/(?:faculty|research|voices|policy2028)\.js"><\/script>/g, '');
   html = html.replace('src="js/data.js"','src="'+dataSrc+'"');
   for (const [old,hashed] of Object.entries(assets)) html=html.replaceAll('"'+old+'"','"'+hashed+'"');
   if (fallback[name]) {

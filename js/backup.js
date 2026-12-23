@@ -4,7 +4,7 @@
   const labels = {
     by_profile:'个人档案', by_score:'试算参数', by_a3_v2:'A3', by_a2gate:'资格门槛',
     by_favs:'收藏', by_checklist:'材料清单', by_tier:'志愿梯度', by_quiz:'题库进度',
-    by_camp_plan:'冬令营进度', by_magnet:'联系清单', by_lit_check:'文献勾选'
+    by_camp_plan:'冬令营进度', by_magnet:'联系清单', by_lit_check:'文献勾选', by_schedule:'申请日历'
   };
   const record = x => !!x && typeof x === 'object' && !Array.isArray(x);
   const string = x => typeof x === 'string';
@@ -12,6 +12,7 @@
   const tier = v => ['冲','稳','保'].includes(v);
   const flags = x => Object.values(x).every(v=>typeof v === 'boolean');
   const valid = {
+    by_schedule: x => Object.entries(x).every(([id,v])=>Schedule.validItem(id,v)),
     by_favs: x => strings(x.schools) && strings(x.notices),
     by_quiz: x => strings(x.known) && strings(x.wrong) && !x.known.some(k=>x.wrong.includes(k)),
     by_checklist:flags, by_lit_check:flags, by_a2gate:flags,
