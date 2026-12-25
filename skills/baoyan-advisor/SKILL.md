@@ -22,7 +22,8 @@ python scripts/search.py mentors --school 清华大学 --unit 材料 --topic 光
 python scripts/search.py mentors --topic 焊接 --papers --since 2023
 python scripts/search.py mentors --reviews named --include-history
 python scripts/search.py mentors --topic 纳米层状钨铜 --papers
-python scripts/search.py mentors --school 北京工业大学 --topic 0805
+python scripts/search.py mentors --school 北京工业大学 --level 博士 --topic 0805
+python scripts/search.py mentors --school 北京工业大学 --level 硕士 --topic 085510
 python scripts/search.py mentors --name 王华明 --since 2024 --reviews all
 python scripts/search.py notices --type 冬令营
 python scripts/search.py notices --school 同济大学 --type 预推免

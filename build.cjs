@@ -89,7 +89,7 @@ for (const [school,detail] of Object.entries(d.schoolExtra)) {
         '项目缺少题名、年份或出处 ' + label);
     }
     if (person.programs) {
-      assert(person.sourceUrl && person.programs.length && new Set(person.programs).size===person.programs.length &&
+      assert(['硕士','博士'].includes(person.programLevel) && person.sourceUrl && person.programs.length && new Set(person.programs).size===person.programs.length &&
         person.programs.every(s=>typeof s==='string' && /\d{4}/.test(s)), '专业代码或名录来源错误 ' + label);
     }
     if (person.team) assert(person.checkedAt && person.url && person.team.trim(), '团队缺少核对来源 ' + label);
@@ -119,7 +119,7 @@ const search = {
   notices:rows(d.notices,'id','title','school','college','subject','type','verified','deadline','deadlineTime'),
   posts:rows(d.posts,'id','title','summary','author','from','to'),
   mentorGroups:rows(d.mentorGroups,'id','school','platform','keywords'),
-  schoolExtra:extra(s=>({mentors:rows(s.mentors||[],'name','dir','title','unit','email','tags','recent','papers','catalogYear','voiceTopics','team','programs','project')})),
+  schoolExtra:extra(s=>({mentors:rows(s.mentors||[],'name','dir','title','unit','email','tags','recent','papers','catalogYear','voiceTopics','team','programs','programLevel','project')})),
   campPlan:{items:d.campPlan.items.map(i=>({id:i.id,docs:{list:i.docs?.list}}))},
   policy:{camps:rows(camps,'id','unit','name','due','deadline','fit','url','kind','tag','sourcePending','target','fitNote','event')},
   quiz:{questions:rows(d.quiz.questions,'id','course','level','q')}

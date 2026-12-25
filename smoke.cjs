@@ -184,6 +184,10 @@ async function run() {
       return {total,options,schools:school.options.length - 1};
     });
     console.log('导师筛选校验',coverage);
+    assert.ok(coverage.total>=3000);
+    const withPapers = await page.evaluate(()=>Object.values(SITE_DATA.schoolExtra)
+      .filter(s=>s.mentors?.some(m=>m.papers?.length)).length);
+    assert.equal(withPapers,coverage.schools);
     await open('mentors.html?state=email');
     assert.ok(await page.isChecked('#mEmail'));
     await page.selectOption('#mState','expanded');
@@ -286,10 +290,17 @@ async function run() {
     assert.equal(await page.getAttribute('#mentorGrid a:has-text("项目出处")','href'),
       await page.getAttribute('#mentorGrid .mentor-sources a','href'));
     assert.ok(await page.locator('#mentorGrid .paper-citation').count());
+    await open('mentors.html?state=masters&q=085510');
+    assert.match(await page.innerText('#mentorGrid'),/硕士名录专业/);
+    assert.match(await page.innerText('#mentorGrid'),/机器人工程/);
+    await page.fill('#mKey','崔晶 085510');
+    assert.equal(await page.locator('#mentorGrid article').count(),1);
+    await page.selectOption('#mState','programs');
+    assert.ok(await page.isVisible('#mEmpty'));
     await open('mentors.html?state=programs&q=0805');
-    assert.match(await page.innerText('#mentorGrid'),/卞梦颖/);
     assert.match(await page.innerText('#mentorGrid'),/博士名录专业/);
-    await page.fill('#mKey','卞梦颖 低维磁性');
+    await page.fill('#mKey','0805 卞梦颖 低维磁性');
+    assert.match(await page.innerText('#mentorGrid'),/卞梦颖/);
     assert.equal(await page.locator('#mentorGrid article').count(),1);
     await open('mentors.html?state=team&q=' + encodeURIComponent('先进纤维材料全国重点实验室'));
     assert.match(await page.innerText('#mentorGrid'),/朱美芳/);

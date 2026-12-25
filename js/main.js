@@ -198,7 +198,7 @@
     }
     return [...counts].sort(([a],[b]) => Number(a === '未细分院系') - Number(b === '未细分院系') || a.localeCompare(b,'zh-CN'));
   };
-  window.mentorText = (school,m) => ['导师', school, m.name, m.unit, (m.unit || '') + m.name, m.title, m.dir, m.recent, m.email, m.team, m.project?.fund, m.project?.topic, ...(m.programs || []), ...mentorTags(m)].join(' ');
+  window.mentorText = (school,m) => ['导师', school, m.name, m.unit, (m.unit || '') + m.name, m.title, m.dir, m.recent, m.email, m.team, m.project?.fund, m.project?.topic, m.programLevel, ...(m.programs || []), ...mentorTags(m)].join(' ');
   window.voiceText = m => m.voiceTopics?.length ? '学生评价 学生反馈 指导风格 ' + m.voiceTopics.join(' ') : '';
   window.campText = (c,docs) => {
     const info = campInfo(c);

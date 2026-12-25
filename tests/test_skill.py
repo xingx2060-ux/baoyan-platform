@@ -54,6 +54,12 @@ class Advisor(unittest.TestCase):
         self.assertLessEqual(row["project"]["start"], row["project"]["end"])
         self.assertTrue(item["voices"])
 
+    def test_degree_level(self):
+        data = run("mentors", "--level", "硕士", "--topic", "085510", "--name", "崔晶")
+        self.assertEqual(data["total"], 1)
+        self.assertEqual(data["items"][0]["programLevel"], "硕士")
+        self.assertEqual(run("mentors", "--level", "博士", "--topic", "085510")["total"], 0)
+
     def test_named(self):
         items = run("mentors", "--reviews", "named", "--include-history", "--limit", "100")["items"]
         self.assertTrue(items)

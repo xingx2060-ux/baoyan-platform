@@ -43,7 +43,7 @@ def check(mentors, notices):
             date.fromisoformat(project["checkedAt"])
             require(project["topic"] and project["fund"] and project["start"] <= project["end"], label)
         if "programs" in m:
-            require(m.get("sourceUrl") and m["programs"] and all(m["programs"]), label)
+            require(m.get("programLevel") in ("硕士", "博士") and m.get("sourceUrl") and m["programs"] and all(m["programs"]), label)
         for p in m.get("papers", []):
             year = date.fromisoformat(m["researchAt"]).year
             require(p["title"] and p["journal"] and 1900 < p["year"] <= year, label)
@@ -65,7 +65,8 @@ def check(mentors, notices):
             "有核对日期": sum(bool(m.get("checkedAt")) for m in mentors),
             "附论文": sum(bool(m.get("papers")) for m in mentors),
             "附科研项目": sum(bool(m.get("project")) for m in mentors),
-            "附博士专业代码": sum(bool(m.get("programs")) for m in mentors),
+            "附硕士专业代码": sum(m.get("programLevel") == "硕士" for m in mentors),
+            "附博士专业代码": sum(m.get("programLevel") == "博士" for m in mentors),
             "论文去重": len(papers), "学生反馈线索": len(voices),
             "署名": sum(v["named"] for v in voices), "通知": len(notices)}
 
@@ -83,6 +84,8 @@ def find_mentors(args):
             continue
         papers = [p for p in m.get("papers", []) if not args.since or p["year"] >= args.since]
         if (args.papers or args.since) and not papers:
+            continue
+        if args.level and m.get("programLevel") != args.level:
             continue
         project = m.get("project", {})
         if not matches(args.topic, m.get("dir"), m.get("recent"), m.get("team"), *m.get("programs", []),
@@ -113,6 +116,7 @@ def main():
     commands.add_parser("check", help="校验数据结构和来源域名，统计收录量")
     m = commands.add_parser("mentors", help="按导师或研究主题检索")
     m.add_argument("--unit", help="学院或研究所")
+    m.add_argument("--level", choices=("硕士", "博士"), help="仅查明确列出该层次专业代码的导师名录")
     m.add_argument("--name", help="导师姓名")
     m.add_argument("--topic", help="方向、团队、科研项目、专业代码、论文题目、期刊或 DOI")
     m.add_argument("--papers", action="store_true", help="只看附有题录的导师")

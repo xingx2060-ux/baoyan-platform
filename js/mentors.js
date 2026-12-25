@@ -35,7 +35,7 @@
   byId('voiceScope').textContent = `全库收录 ${withVoices.length} 位导师的 ${voiceCount} 条学生评价。资料来自校方公开报道和校友文章，可能偏向正面案例。日期为网页发布日期，个人经历不代表全组或当前情况。`;
   const schools = [...new Set(mentors.map(m => m.school))].sort((a,b) => a.localeCompare(b,'zh-CN'));
   byId('mLibTotal').innerHTML = [
-    [mentors.length,'位导师'],[schools.length,'所院校及研究所'],[distinct(papers),'篇论文']
+    [mentors.length,'份师资档案'],[schools.length,'所院校及研究所'],[distinct(papers),'篇论文']
   ].map(([n,label]) => `<span><b>${n.toLocaleString('zh-CN')}</b> ${label}</span>`).join('');
   byId('reviewSummary').textContent = `${latestBatch} 新增 ${additions.length} 位 · ${reviewed.length} 位附论文 · ${mentors.filter(m => m.project).length} 位附项目 · ${mentors.filter(m => m.email).length} 个邮箱`;
 
@@ -186,7 +186,7 @@
       ['单位与职称', m => [m.school,m.unit,m.title].filter(Boolean).map(esc).join('<br>')],
       ['研究方向', m => esc(m.dir || '未标明')],
       ...(people.some(m=>m.team) ? [['团队与机构', m => esc(m.team || '待补充')]] : []),
-      ...(people.some(m=>m.programs) ? [['博士名录专业', m => m.programs?.map(esc).join('<br>') || '待补充']] : []),
+      ...(people.some(m=>m.programs) ? [['名录专业', m => m.programs ? esc(m.programLevel) + '<br>' + m.programs.map(esc).join('<br>') : '待补充']] : []),
       ...(people.some(m=>m.project) ? [['主页所列项目', projectHTML]] : []),
       ['研究近况', m => esc(m.recent || '暂无已核对的研究近况')],
       ['收录论文', m => m.papers.map(p => `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${p.year} · ${esc(p.title)} ↗</a><small>${esc(p.journal)}</small>`).join('') || '暂未收录'],
@@ -215,7 +215,7 @@
       ${person.tags.length ? '<div class="badges">' + badges(person.tags) + '</div>' : ''}
       <p class="mentor-dir">${esc(person.dir)}</p>
       ${person.team ? `<p class="mentor-note"><b>团队与机构</b>　${esc(person.team)}</p>` : ''}
-      ${person.programs ? `<p class="mentor-note"><b>博士名录专业</b>　${person.programs.map(esc).join('、')}。硕士推免请另查当届简章。</p>` : ''}
+      ${person.programs ? `<p class="mentor-note"><b>${esc(person.programLevel)}名录专业</b>　${person.programs.map(esc).join('、')}。推免名额请查当届简章。</p>` : ''}
       ${person.project ? `<div class="mentor-note">${projectHTML(person)}</div>` : ''}
       ${researchHTML(person)}
       ${studentVoices(person)}
@@ -273,7 +273,8 @@
       if (state === 'expanded' && person.facultyAddedAt !== latestBatch) return false;
       if (state === 'project' && !person.project) return false;
       if (state === 'team' && !person.team) return false;
-      if (state === 'programs' && !person.programs?.length) return false;
+      if (state === 'programs' && person.programLevel !== '博士') return false;
+      if (state === 'masters' && person.programLevel !== '硕士') return false;
       if (direction && !person.tags.includes(direction)) return false;
       if (state === 'saved' && !contacts[person.id]) return false;
       if (requireEmail && !person.email) return false;
