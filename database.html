@@ -259,8 +259,8 @@
               <span class="mentor-date">${m.checkedAt ? window.esc(m.checkedAt) + ' 核对' : m.snapshot ? '官网索引 · 待复核' : '历史资料 · 待复核'}</span>
             </div>
             ${m.unit ? `<p class="mentor-note">${window.esc(m.unit)}</p>` : ''}
-            <p class="mentor-dir">${window.esc(m.dir)}</p>
-            ${m.papers?.length ? `<p class="mentor-note">研究近况 · ${window.esc(m.recent)}</p>
+            ${window.directionHTML(m)}
+            ${m.papers?.length ? `<p class="mentor-note">论文主题 · ${window.esc(m.recent)}</p>
             <a class="mentor-link" href="${window.mentorUrl(name,m.name)}&amp;paper=1#mentorLib">查看 ${m.papers.length} 篇论文 →</a>` : ''}
             ${m.note ? `<p class="mentor-note">${window.esc(m.note)}</p>` : ''}
             ${m.question ? `<p class="mentor-note">读论文时可以想一想，${window.esc(m.question)}</p>` : ''}

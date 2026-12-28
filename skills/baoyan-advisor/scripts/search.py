@@ -25,6 +25,11 @@ def official(link):
             and (url.hostname or "").endswith((".edu.cn", ".cas.cn", ".ac.cn", ".chsi.com.cn")))
 
 
+DIRECT = {"官网文字匹配", "博士招生目录"}
+PENDING = {"原档待核", "历史资料", "索引待核"}
+DIRECTION_TYPES = DIRECT | PENDING | {"个人页归纳", "资料整理", "2017 年作者简介"}
+
+
 def check(mentors, notices):
     require(mentors and notices, "空索引")
     seen, papers, voices = set(), set(), []
@@ -32,6 +37,14 @@ def check(mentors, notices):
         label = m["school"] + " " + m["name"]
         require(label not in seen and official(m["url"]), label)
         seen.add(label)
+        require(m.get("dir", "").strip() not in ("", "暂无更多信息", "待补充", "未知")
+                and m.get("dirEvidence") in DIRECTION_TYPES, label)
+        require((m["dirEvidence"] == "博士招生目录") == bool(m.get("catalogYear")), label)
+        require((m["dirEvidence"] == "2017 年作者简介") == bool(m.get("dirUrl")), label)
+        if m.get("dirUrl"):
+            url = urlsplit(m["dirUrl"])
+            require(url.scheme == "https" and url.netloc == "qikan.cmes.org"
+                    and url.path.startswith("/sxgcxb/CN/10."), label)
         if m.get("sourceUrl"):
             require(official(m["sourceUrl"]), label)
         require(m["status"] in ("已核对", "历史", "索引") and
@@ -52,6 +65,7 @@ def check(mentors, notices):
             require(p.get("topic", "").strip(), label)
             if "evidence" in p:
                 require(p["evidence"] == "教师主页列载" or
+                        (p["evidence"] == "期刊署名与院系一致" and p.get("doi")) or
                         (p["evidence"] == "作者全名、单位与公开邮箱一致" and p.get("doi")), label)
             title = "".join(p["title"].lower().split())
             require(title and title not in titles, label)
@@ -74,6 +88,8 @@ def check(mentors, notices):
         if n.get("deadlineTime"):
             time.fromisoformat(n["deadlineTime"])
     return {"院校及单位": len({m["school"] for m in mentors}), "导师": len(mentors),
+            "方向有官网原文": sum(m["dirEvidence"] in DIRECT for m in mentors),
+            "方向待复核": sum(m["dirEvidence"] in PENDING for m in mentors),
             "有核对日期": sum(bool(m.get("checkedAt")) for m in mentors),
             "附论文": sum(bool(m.get("papers")) for m in mentors),
             "附科研项目": sum(bool(m.get("project")) for m in mentors),
@@ -92,6 +108,8 @@ def find_mentors(args):
     latest = max((m.get("researchAt", "") for m in mentors), default="")
     first_year = int(latest[:4]) - 2 if latest else None
     for m in mentors:
+        if args.official_direction and m["dirEvidence"] not in DIRECT:
+            continue
         if args.latest_papers and m.get("researchAt") != latest:
             continue
         if not args.include_history and m["status"] != "已核对":
@@ -147,6 +165,7 @@ def main():
     m.add_argument("--name", help="导师姓名")
     m.add_argument("--topic", help="方向、团队、科研项目、专业代码、论文题目、期刊或 DOI")
     m.add_argument("--multi-year", action="store_true", help="最近三年中至少两个年份有匹配题录，按索引核对年份计算")
+    m.add_argument("--official-direction", action="store_true", help="仅保留官网文字匹配或博士招生目录所列方向")
     m.add_argument("--latest-papers", action="store_true", help="只看最近一批补充论文的导师")
     m.add_argument("--papers", action="store_true", help="只看附有题录的导师")
     m.add_argument("--since", type=int, help="只保留该年及之后的论文及对应导师")

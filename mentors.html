@@ -26,7 +26,7 @@
         <div id="mLibTotal">按院系、方向与论文检索材料及相关领域导师</div>
         <form id="mentorSearch" role="search" aria-label="检索导师与论文">
           <span data-icon="search" data-size="22"></span>
-          <input type="search" id="mKey" aria-label="搜索院校、姓名、院系、研究方向、团队、科研项目、专业代码、论文、期刊或 DOI" placeholder="搜导师、项目、专业代码、论文或 DOI" enterkeyhint="search" autocomplete="off">
+          <input type="search" id="mKey" aria-label="搜索院校、姓名、院系、研究方向、团队、科研项目、专业代码、论文、期刊或 DOI" placeholder="搜导师、研究方向、论文、项目或 DOI" enterkeyhint="search" autocomplete="off">
           <button type="submit" class="btn btn-primary">搜索</button>
         </form>
         <div class="research-quick" aria-label="快捷检索">
@@ -61,7 +61,7 @@
             <option value="">不限论文</option><option value="1">已收录论文</option>
           </select>
           <select id="mState" aria-label="资料范围">
-            <option value="">全部资料</option><option value="studies">本次补充论文</option><option value="expanded">最近新增档案</option><option value="reviewed">已核对档案</option>
+            <option value="">全部资料</option><option value="official">方向有官网原文</option><option value="unconfirmed">方向待复核</option><option value="studies">本次补充论文</option><option value="expanded">最近新增档案</option><option value="reviewed">已核对档案</option>
             <option value="project">附科研项目</option><option value="team">已列团队与机构</option><option value="masters">附硕士专业代码</option><option value="programs">附博士专业代码</option>
             <option value="saved">已加入清单</option>
           </select>

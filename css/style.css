@@ -1545,6 +1545,14 @@ ol.mail-list .mail-txt > b { width: 114px; }
   background: var(--primary-light); border-radius: 999px; padding: 2px 10px; white-space: nowrap;
 }
 .mentor-dir { font-size: 13.5px; color: var(--text); margin: 6px 0 0; line-height: 1.6; }
+.mentor-focus { padding: 12px 14px; margin-top: 12px; background: #f3f7ff; border-radius: 10px; overflow-wrap: anywhere; }
+.mentor-focus.is-summary { background: #f6f7f9; }
+.mentor-focus .focus-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; justify-content: space-between; font-size: 13px; color: #213a67; }
+.mentor-focus .focus-heading a { display: inline-block; color: #205bc2; font-size: 12px; line-height: 2; text-decoration: underline; text-underline-offset: 3px; }
+.mentor-focus.is-summary .focus-heading a { color: #535f74; }
+.mentor-focus .focus-heading a:hover { color: #153f98; }
+.mentor-section .mentor-card .mentor-focus .mentor-dir { margin-top: 4px; }
+.mentor-focus .mentor-dir { white-space: normal; overflow-wrap: anywhere; }
 .mentor-note { font-size: 12.5px; color: var(--text-secondary); margin: 4px 0 0; line-height: 1.6; }
 .mentor-link {
   display: inline-block; font-size: 12.5px; font-weight: 600; color: var(--primary);

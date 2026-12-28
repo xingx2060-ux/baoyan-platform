@@ -55,6 +55,13 @@ for (const [school,detail] of Object.entries(d.schoolExtra)) {
     const label = school + ' ' + person.name;
     assert(person.name && !names.has(person.name),'导师缺名或重复 ' + label);
     names.add(person.name);
+    assert(person.dir?.trim() && !/暂无更多信息|^待补充$|^未知$/.test(person.dir) && person.url,
+      '缺少方向或研究出处 ' + label);
+    assert(['官网文字匹配','资料整理','个人页归纳','2017 年作者简介','博士招生目录','原档待核','历史资料','索引待核']
+      .includes(person.dirEvidence), '方向未标注依据 ' + label);
+    assert((person.dirEvidence === '博士招生目录') === !!person.catalogYear, '目录方向缺少年份 ' + label);
+    assert((person.dirEvidence === '2017 年作者简介') === !!person.dirUrl, '历史方向缺少独立出处 ' + label);
+    if (person.dirUrl) assert(/^https:\/\/qikan\.cmes\.org\/sxgcxb\/CN\/10\.[\d.]+\/[\w.\-]+$/.test(person.dirUrl),'请检查方向出处 ' + label);
     if (person.facultyAddedAt) {
       assert(person.dir && person.title && (person.checkedAt || person.snapshot) && person.unit !== '-', '档案不完整 ' + label);
       for (const link of person.sourceUrl ? [person.url,person.sourceUrl] : [person.url]) {
@@ -102,7 +109,7 @@ for (const [school,detail] of Object.entries(d.schoolExtra)) {
     for (const p of person.papers) {
       assert(p.topic?.trim(), '缺少论文主题 ' + label);
       if (p.evidence !== undefined) {
-        assert(p.evidence === '教师主页列载' ||
+        assert(p.evidence === '教师主页列载' || (p.evidence === '期刊署名与院系一致' && p.doi) ||
           (p.evidence === '作者全名、单位与公开邮箱一致' && p.doi && person.email),
           '论文核对依据缺失 ' + label);
       }
@@ -136,7 +143,7 @@ const search = {
   posts:rows(d.posts,'id','title','summary','author','from','to'),
   mentorGroups:rows(d.mentorGroups,'id','school','platform','keywords'),
   schoolExtra:Object.fromEntries(Object.entries(directory).map(([name,s])=>[name,{
-    mentors:rows(s.mentors||[],'name','dir','title','unit','email','tags','recent','papers','catalogYear','voiceTopics','team','programs','programLevel','project')
+    mentors:rows(s.mentors||[],'name','dir','dirEvidence','title','unit','email','tags','recent','papers','catalogYear','voiceTopics','team','programs','programLevel','project')
   }])),
   campPlan:{items:d.campPlan.items.map(i=>({id:i.id,docs:{list:i.docs?.list}}))},
   policy:{camps:rows(camps,'id','unit','name','due','deadline','fit','url','kind','tag','sourcePending','target','fitNote','event')},

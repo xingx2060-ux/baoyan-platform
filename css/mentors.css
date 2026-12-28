@@ -89,6 +89,12 @@
 #mentorGrid .tip { border-left:2px solid #bfd8ff; border-radius:0; background:none; padding:0 0 0 10px; }
 #mentorGrid .voice-missing { color:#62748c; }
 #mentorGrid .mentor-foot { justify-content:flex-end; }
+#mentorGrid .category-caption { color:#60738d; font-size:12px; align-self:center; }
+@media (max-width: 760px) {
+  #mentorGrid .mentor-foot { justify-content:flex-start; padding-right:48px; }
+  #mentorGrid .mentor-foot button { padding-inline:10px; }
+  .back-top { right:12px; }
+}
 .compare-pick,#compareNames button,#compareClear { background:none; border:none; font-size:14px; color:#4b6284; }
 .compare-pick { flex:none; padding:7px 12px; border-radius:8px; border:1px solid #dce6f6; }
 .compare-pick:hover,.compare-pick[aria-pressed=true] { color:var(--blue); border-color:#abcaff; background:#eff5ff; }

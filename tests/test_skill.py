@@ -25,6 +25,25 @@ class Advisor(unittest.TestCase):
         self.assertGreaterEqual(totals["论文去重"], 320)
         self.assertGreaterEqual(totals["学生反馈线索"], 16)
 
+    def test_direction_sources(self):
+        totals = run("check")
+        self.assertGreaterEqual(totals["附论文"], 1500)
+        self.assertGreaterEqual(totals["方向有官网原文"], 2300)
+        row = run("mentors", "--school", "江南大学", "--name", "赵凯",
+                  "--official-direction", "--topic", "熔池监测")["items"][0]
+        self.assertIn("机器人动力学", row["dir"])
+        self.assertEqual(row["dirEvidence"], "官网文字匹配")
+        opts = ("mentors", "--school", "合肥工业大学", "--name", "王华毕")
+        item = run(*opts)["items"][0]
+        self.assertEqual(item["dir"], "板料成形")
+        self.assertIn("2017", item["dirEvidence"])
+        self.assertIn("qikan.cmes.org", item["dirUrl"])
+        self.assertEqual(item["papers"][0]["doi"], "10.13801/j.cnki.fhclxb.20250108.002")
+        self.assertEqual(run(*opts, "--official-direction")["total"], 0)
+        entry = run("mentors", "--name", "张吉亮", "--official-direction")["items"][0]
+        self.assertEqual(entry["catalogYear"], 2027)
+        self.assertEqual(entry["dirEvidence"], "博士招生目录")
+
     def test_filters(self):
         items = run("mentors", "--school", "清华大学", "--unit", "材料", "--topic", "光学")["items"]
         self.assertTrue(items)

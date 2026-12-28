@@ -163,7 +163,8 @@
     ['催化与能源转化', /催化|制氢|氢能|能[量源]转[化换]|光解水/],
     ['光学与发光材料', /荧光|发光|光学|光子|光功能|光电|非线性光|光谱/],
     ['多孔与分离材料', /多孔|介孔|分子筛|纳米孔|吸附|分离材料|有机框架/],
-    ['计算材料学', /第一性原理|模拟|材料计算|计算材料|材料基因组|分子动力学|计算化学/],
+    ['计算材料学', /第一性原理|材料计算|计算材料|材料基因组|分子动力学|计算化学|材料.{0,6}模拟/],
+    ['模拟与仿真', /模拟|仿真/],
     ['胶凝材料与建材', /胶凝材料|混凝土|水泥|建材/],
     ['木材与生物质', /木材|生物质|森林生物|木质/],
     ['功能材料', /功能材料|功能化|智能材料|铁电|压电|热电|超材料/],
@@ -206,6 +207,24 @@
     return ['冬令营', c.unit,c.name,c.target,c.fitNote,c.tag,c.event,info.summary,...materials].join(' ');
   };
   window.mentorUrl = (school, name) => 'mentors.html?mentor=' + encodeURIComponent(school + '|' + name);
+  // 方向的依据与档案、论文的核对状态分别记录。
+  window.directDirection = m => ['官网文字匹配','博士招生目录'].includes(m.dirEvidence);
+  window.pendingDirection = m => ['历史资料','原档待核','索引待核'].includes(m.dirEvidence);
+  window.directionHTML = function (m) {
+    const status = m.dirEvidence || '原档待核';
+    const source = {
+      '官网文字匹配':'对照学校原文', '博士招生目录':m.catalogYear + ' 博士目录',
+      '资料整理':'查阅原页核实', '个人页归纳':'个人页归纳',
+      '2017 年作者简介':'2017 年作者简介', '原档待核':'原档待复核',
+      '索引待核':'索引待复核', '历史资料':'历史资料待复核'
+    }[status];
+    const label = window.pendingDirection(m) ? '方向线索' : m.dirUrl ? '历史研究方向'
+      : window.directDirection(m) ? '研究方向' : '方向归纳';
+    return '<div class="mentor-focus' + (window.directDirection(m) ? '' : ' is-summary') + '">' +
+      '<div class="focus-heading"><b>' + label + '</b><a target="_blank" rel="noopener noreferrer" href="' +
+      window.esc(m.dirUrl || m.url) + '">' + window.esc(source) + ' ↗</a></div>' +
+      '<p class="mentor-dir">' + window.esc(m.dir) + '</p></div>';
+  };
   window.mentorSources = function (m) {
     const link = (url, label) => url
       ? '<a href="' + window.esc(url) + '" target="_blank" rel="noopener">' + window.esc(label) + ' ↗</a>' : '';
@@ -283,7 +302,7 @@
           if (voiceHit || profileHit) out.push({
             type:'导师', title:school + ' · ' + m.name,
             sub:voiceHit ? '学生评价 · ' + m.voiceTopics.join('、') : [m.unit, m.title,
-              m.project && !hit(profile.replace(m.project.topic,'').replace(m.project.fund,'')) ? m.project.topic : m.recent || m.dir].filter(Boolean).join(' · '),
+              m.project && !hit(profile.replace(m.project.topic,'').replace(m.project.fund,'')) ? m.project.topic : m.recent ? '论文主题 · ' + m.recent : (window.pendingDirection(m) ? '待核方向 · ' : window.directDirection(m) ? '' : m.dirEvidence + ' · ') + m.dir].filter(Boolean).join(' · '),
             href:voiceHit ? href + '&voices=all' : href
           });
           const workProfile = m.papers?.length ? window.mentorText(school,m,false) : '';

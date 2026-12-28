@@ -25,6 +25,7 @@
 ```sh
 python skills/baoyan-advisor/scripts/search.py check
 python skills/baoyan-advisor/scripts/search.py mentors --school 清华大学 --unit 材料 --topic 光学
+python skills/baoyan-advisor/scripts/search.py mentors --official-direction --papers --since 2024 --topic 增材制造
 python skills/baoyan-advisor/scripts/search.py mentors --latest-papers --multi-year --school 天津大学
 python skills/baoyan-advisor/scripts/search.py mentors --reviews named --include-history
 python skills/baoyan-advisor/scripts/search.py notices --type 冬令营
@@ -34,7 +35,7 @@ python skills/baoyan-advisor/scripts/search.py notices --type 冬令营
 
 ## 数据范围与局限
 
-导师库于 2026 年 12 月 27 日更新。各条目的核对日期不同。[查看分校覆盖清单](导师覆盖清单.md)。
+导师库于 2026 年 12 月 29 日更新。各条目的核对日期不同。[查看分校覆盖清单](导师覆盖清单.md)。
 
 | 资料 | 当前收录 | 使用范围 |
 | --- | --- | --- |
@@ -42,7 +43,8 @@ python skills/baoyan-advisor/scripts/search.py notices --type 冬令营
 | 导师及院系师资 | 3,188 条 | 默认检索 3,035 条有核对日期的资料。另含 148 条历史记录和 5 条索引 |
 | 科研项目 | 197 位 | 按个人主页记录项目主题和起止年 |
 | 专业代码 | 硕导名录 115 位，博导名录 76 位 | 北京工业大学，可按名录层次与代码检索，推免资格和名额需另查当届通知 |
-| 论文 | 1,018 位导师，按题名去重 1,523 篇 | 每篇均有中文主题与原始出处，收录范围有限 |
+| 研究方向 | 2,371 份官网文字匹配或博士目录方向，509 份整理归纳，1 份早期作者简介，307 份待复核 | 来源按人标注，需另查当前招生范围 |
+| 论文 | 1,533 位导师，按题名去重 2,043 篇 | 每篇均有中文主题与原始出处，收录范围有限 |
 | 学生评价 | 11 位导师，16 条公开反馈，其中 14 条署名 | 个人经历和校方报道有样本偏差。Skill 仅提供出处索引，引用前需打开原文 |
 | 通知 | Skill 收录 6 条有核对标记的推免相关通知和 4 条冬季活动通知 | 含已截止项目。网站另有待核实线索，不用于预测截止时间 |
 
@@ -57,6 +59,7 @@ python -m http.server 8080 --bind 127.0.0.1
 ```
 
 - 首页提供全局搜索、通知速览、院校入口和 GPA 计算。院校库和导师库支持筛选和比较。
+- 在导师库选择“方向有官网原文”可对照教师资料或招生目录，选择“方向待复核”可查看原档、历史及索引线索。原文链接位于每张导师卡片的方向旁。
 - 导师库的“本次补充论文”可查看最近一批核对的档案。“跨年论文（近三年）”筛选近三年内至少两个年份有匹配论文的导师。可以和“附科研项目”、院校、院系一起使用。论文可按中文主题或 DOI 搜索。
 - 招生信息和冬令营页面可查项目来源和截止日期。攻略、经验、面试文书和自测用于准备申请。
 - 在「我的保研」管理档案、志愿和进度。浏览器本地存储以站点地址区分，换设备或清空数据前请先导出备份。不要将个人备份提交到仓库。

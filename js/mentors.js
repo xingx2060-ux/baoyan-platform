@@ -115,10 +115,10 @@
         '<button type="button" class="copy-paper">复制题录</button></div></li>';
     }).join('');
     const expand = byId('mState').value === 'studies' || byId('mYear').value || byId('mKey').value.trim();
-    return '<section class="mentor-research"><p' + (compact ? ' class="paper-overview"' : '') + '><b>研究近况</b>' + esc(person.recent) + '</p>' +
+    return '<section class="mentor-research"><p' + (compact ? ' class="paper-overview"' : '') + '><b>论文主题</b>' + esc(person.recent) + '</p>' +
       '<details' + (expand ? ' open' : '') + '><summary>相关论文 · ' + person.papers.length + ' 篇 <span>' +
       range + '</span></summary><ul>' + articles + '</ul><small>题录核对于 ' +
-      esc(person.researchAt) + '，仅列部分成果。研究近况按当前显示的题录归纳。</small></details></section>';
+      esc(person.researchAt) + '，仅列部分成果。主题按当前题录归纳，不代表招生方向。</small></details></section>';
   }
   byId('mentorGrid').addEventListener('click', e => {
     const button = e.target.closest('.copy-paper');
@@ -193,13 +193,13 @@
     const people = [...compared].map(id => peopleById.get(id));
     const rows = [
       ['单位与职称', m => [m.school,m.unit,m.title].filter(Boolean).map(esc).join('<br>')],
-      ['研究方向', m => esc(m.dir || '未标明')],
+      ['研究方向与出处', m => window.directionHTML(m)],
       ...(people.some(m=>m.team) ? [['团队与机构', m => esc(m.team || '待补充')]] : []),
       ...(people.some(m=>m.programs) ? [['名录专业', m => m.programs ? esc(m.programLevel) + '<br>' + m.programs.map(esc).join('<br>') : '待补充']] : []),
       ...(people.some(m=>m.project) ? [['主页所列项目', projectHTML]] : []),
-      ['研究近况', m => m.papers.length && m.papers.every(p=>p.topic)
+      ['分年论文主题', m => m.papers.length && m.papers.every(p=>p.topic)
         ? m.papers.map(p=>p.year + ' · ' + esc(p.topic)).join('<br>')
-        : esc(m.recent || '暂无已核对的研究近况')],
+        : esc(m.recent || '暂无已核对的题录')],
       ['收录论文', m => m.papers.map(p => `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${p.year} · ${esc(p.title)} ↗</a><small>${esc(p.journal)}</small>`).join('') || '暂未收录'],
       ['学生反馈', m => m.voices?.map(v => `<a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">${esc(v.topic)} ↗</a><small>${esc(v.role)} · ${v.student ? '具名' : '未署名'} · ${esc(v.date || '日期未标明')}</small>`).join('') || '暂无可核对的公开资料'],
       ['资料来源', m => esc(m.checkedAt ? m.checkedAt + ' 核对' : m.snapshot ? '官网索引 · 待复核' : '历史资料 · 待复核') + mentorSources(m)]
@@ -212,7 +212,7 @@
     compareDialog.showModal();
   };
   function mentorCard(person) {
-    const date = person.checkedAt ? `${esc(person.checkedAt)} 核对` : person.snapshot ? '官网索引 · 待复核' : '历史资料 · 待复核';
+    const date = person.checkedAt ? `档案核对 ${esc(person.checkedAt)}` : person.snapshot ? '官网索引 · 待复核' : '历史资料 · 待复核';
     return `<article class="card mentor-card">
       <div class="mentor-head">
         <div class="faculty-identity">
@@ -223,8 +223,8 @@
         ${compareButton(person)}
       </div>
       <div class="mentor-platform">${esc(person.school)}${person.unit ? ' · <a href="mentors.html?school=' + encodeURIComponent(person.school) + '&amp;unit=' + encodeURIComponent(mentorUnit(person)) + '#mentorLib" title="查看同院系导师">' + esc(person.unit) + '</a>' : ''}</div>
-      ${person.tags.length ? '<div class="badges">' + badges(person.tags) + '</div>' : ''}
-      <p class="mentor-dir">${esc(person.dir)}</p>
+      ${person.tags.length ? '<div class="badges"><span class="category-caption">检索分类</span>' + badges(person.tags) + '</div>' : ''}
+      ${window.directionHTML(person)}
       ${person.team ? `<p class="mentor-note"><b>团队与机构</b>　${esc(person.team)}</p>` : ''}
       ${person.programs ? `<p class="mentor-note"><b>${esc(person.programLevel)}名录专业</b>　${person.programs.map(esc).join('、')}。推免名额请查当届简章。</p>` : ''}
       ${person.project ? `<div class="mentor-note">${projectHTML(person)}</div>` : ''}
@@ -283,6 +283,8 @@
       if (unit && unit !== mentorUnit(person)) return false;
       if (state === 'expanded' && person.facultyAddedAt !== latestBatch) return false;
       if (state === 'studies' && person.researchAt !== latestResearch) return false;
+      if (state === 'official' && !window.directDirection(person)) return false;
+      if (state === 'unconfirmed' && !window.pendingDirection(person)) return false;
       if (state === 'project' && !person.project) return false;
       if (state === 'team' && !person.team) return false;
       if (state === 'programs' && person.programLevel !== '博士') return false;
@@ -478,7 +480,7 @@
       const group = groupById.get(id);
       const title = person ? person.school + ' · ' + person.name : group.school + ' · ' + group.platform;
       const link = person ? window.mentorUrl(person.school,person.name) : 'mentors.html?group=' + encodeURIComponent(id);
-      const detail = person ? person.dir : group.keywords.join('、');
+      const detail = person ? person.dirEvidence + ' · ' + person.dir : group.keywords.join('、');
       return `<div class="notice-item"><div class="notice-top">
         <div><a class="notice-title" href="${link}">${esc(title)}</a>
           <div class="notice-school">${esc(detail)}</div>
@@ -541,10 +543,13 @@
     byId('genRecipient').dataset.id = person.id;
     byId('genProf').value = surname;
     byId('genSchool').value = person.school;
-    byId('genPlatform').value = person.dir.split(/[、，,；]/)[0];
+    const needsReview = !window.directDirection(person);
+    byId('genPlatform').value = needsReview ? '' : person.dir.split('；')[0];
     byId('genRecipient').hidden = false;
     byId('genRecipient').innerHTML = `<b>${esc(person.name)} · ${esc(person.school)}</b>
-      ${person.unit ? `<div>${esc(person.unit)}</div>` : ''}${window.mentorSources(person)}
+      ${person.unit ? `<div>${esc(person.unit)}</div>` : ''}
+      ${needsReview ? '<div>方向资料需核实，请查原文后手动填写。</div>' : ''}
+      ${window.directionHTML(person)}${window.mentorSources(person)}
       ${person.question ? `<div>阅读提示　${esc(person.question)}</div>` : ''}`;
     invalidateDraft();
     if (changedRecipient && byId('genMatch').value.trim()) {
