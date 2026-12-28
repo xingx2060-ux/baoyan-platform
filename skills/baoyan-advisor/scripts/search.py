@@ -44,11 +44,23 @@ def check(mentors, notices):
             require(project["topic"] and project["fund"] and project["start"] <= project["end"], label)
         if "programs" in m:
             require(m.get("programLevel") in ("硕士", "博士") and m.get("sourceUrl") and m["programs"] and all(m["programs"]), label)
+        titles, dois = set(), set()
         for p in m.get("papers", []):
             year = date.fromisoformat(m["researchAt"]).year
             require(p["title"] and p["journal"] and 1900 < p["year"] <= year, label)
             require(p["url"] == ("https://doi.org/" + p["doi"] if p.get("doi") else m["url"]), label)
-            papers.add(p["title"])
+            require(p.get("topic", "").strip(), label)
+            if "evidence" in p:
+                require(p["evidence"] == "教师主页列载" or
+                        (p["evidence"] == "作者全名、单位与公开邮箱一致" and p.get("doi")), label)
+            title = "".join(p["title"].lower().split())
+            require(title and title not in titles, label)
+            titles.add(title)
+            if p.get("doi"):
+                doi = p["doi"].lower()
+                require(doi.startswith("10.") and "/" in doi and doi not in dois, label)
+                dois.add(doi)
+            papers.add(title)
         for v in m.get("voices", []):
             checked = date.fromisoformat(m["voicesCheckedAt"])
             require(official(v["url"]) and v["source"] and v["role"] and v["topic"]
@@ -76,26 +88,41 @@ def matches(query, *fields):
 
 
 def find_mentors(args):
-    for m in load("mentors"):
+    mentors = load("mentors")
+    latest = max((m.get("researchAt", "") for m in mentors), default="")
+    first_year = int(latest[:4]) - 2 if latest else None
+    for m in mentors:
+        if args.latest_papers and m.get("researchAt") != latest:
+            continue
         if not args.include_history and m["status"] != "已核对":
             continue
         if not (matches(args.school, m["school"]) and matches(args.unit, m.get("unit"))
                 and matches(args.name, m["name"])):
             continue
-        papers = [p for p in m.get("papers", []) if not args.since or p["year"] >= args.since]
+        papers = [p for p in m.get("papers", [])
+                  if (not args.since or p["year"] >= args.since)
+                  and (not args.multi_year or (first_year and first_year <= p["year"] <= first_year + 2))]
         if (args.papers or args.since) and not papers:
             continue
         if args.level and m.get("programLevel") != args.level:
             continue
         project = m.get("project", {})
-        if not matches(args.topic, m.get("dir"), m.get("recent"), m.get("team"), *m.get("programs", []),
-                       project.get("topic"), project.get("fund"),
-                       *(field for p in papers for field in (p["title"], p.get("doi"), p["journal"]))):
+        if not matches(args.topic, m.get("dir"), m.get("team"), *m.get("programs", []),
+                       project.get("topic"), project.get("fund")):
+            matched = [p for p in papers if matches(args.topic, p["title"], p["topic"], p.get("doi"), p["journal"])]
+            if matched:
+                papers = matched
+            elif args.since or args.multi_year or not matches(args.topic, m.get("recent")):
+                continue
+        if args.multi_year and len({p["year"] for p in papers}) < 2:
             continue
         voices = [v for v in m.get("voices", []) if args.reviews != "named" or v["named"]]
         if args.reviews and not voices:
             continue
-        yield dict(m, papers=papers, voices=voices)
+        item = dict(m, papers=papers, voices=voices)
+        if papers and len(papers) < len(m["papers"]):
+            item["recent"] = "、".join(p["topic"] for p in papers)
+        yield item
 
 
 def find_notices(args):
@@ -119,6 +146,8 @@ def main():
     m.add_argument("--level", choices=("硕士", "博士"), help="仅查明确列出该层次专业代码的导师名录")
     m.add_argument("--name", help="导师姓名")
     m.add_argument("--topic", help="方向、团队、科研项目、专业代码、论文题目、期刊或 DOI")
+    m.add_argument("--multi-year", action="store_true", help="最近三年中至少两个年份有匹配题录，按索引核对年份计算")
+    m.add_argument("--latest-papers", action="store_true", help="只看最近一批补充论文的导师")
     m.add_argument("--papers", action="store_true", help="只看附有题录的导师")
     m.add_argument("--since", type=int, help="只保留该年及之后的论文及对应导师")
     m.add_argument("--reviews", choices=("all", "named"), help="筛选有学生反馈或其中署名的条目")

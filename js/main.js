@@ -156,7 +156,7 @@
       return haystack.includes(word);
     });
   };
-  window.paperText = paper => [paper.title, paper.year, paper.journal, paper.doi].join(' ');
+  window.paperText = paper => [paper.title, paper.year, paper.journal, paper.doi, paper.topic].join(' ');
   // 在通用专业方向之外，按导师公开的研究内容补充具体主题。
   const mentorTopics = [
     ['纳米与低维材料', /纳米|低维|二维材料|量子点|团簇/],
@@ -198,7 +198,7 @@
     }
     return [...counts].sort(([a],[b]) => Number(a === '未细分院系') - Number(b === '未细分院系') || a.localeCompare(b,'zh-CN'));
   };
-  window.mentorText = (school,m) => ['导师', school, m.name, m.unit, (m.unit || '') + m.name, m.title, m.dir, m.recent, m.email, m.team, m.project?.fund, m.project?.topic, m.programLevel, ...(m.programs || []), ...mentorTags(m)].join(' ');
+  window.mentorText = (school,m,includeRecent = true) => ['导师', school, m.name, m.unit, (m.unit || '') + m.name, m.title, m.dir, includeRecent ? m.recent : '', m.email, m.team, m.project?.fund, m.project?.topic, m.programLevel, ...(m.programs || []), ...mentorTags(m)].join(' ');
   window.voiceText = m => m.voiceTopics?.length ? '学生评价 学生反馈 指导风格 ' + m.voiceTopics.join(' ') : '';
   window.campText = (c,docs) => {
     const info = campInfo(c);
@@ -286,8 +286,9 @@
               m.project && !hit(profile.replace(m.project.topic,'').replace(m.project.fund,'')) ? m.project.topic : m.recent || m.dir].filter(Boolean).join(' · '),
             href:voiceHit ? href + '&voices=all' : href
           });
+          const workProfile = m.papers?.length ? window.mentorText(school,m,false) : '';
           for (const paper of m.papers || []) {
-            const work = [profile,'论文',window.paperText(paper)].join(' ');
+            const work = [workProfile,'论文',window.paperText(paper)].join(' ');
             const direct = hit(work);
             const combined = !direct && m.voiceTopics?.length && hit(work + ' ' + voiceText(m));
             if (direct || combined) out.push({

@@ -61,7 +61,7 @@
             <option value="">不限论文</option><option value="1">已收录论文</option>
           </select>
           <select id="mState" aria-label="资料范围">
-            <option value="">全部资料</option><option value="expanded">本次新增</option><option value="reviewed">已核对档案</option>
+            <option value="">全部资料</option><option value="studies">本次补充论文</option><option value="expanded">最近新增档案</option><option value="reviewed">已核对档案</option>
             <option value="project">附科研项目</option><option value="team">已列团队与机构</option><option value="masters">附硕士专业代码</option><option value="programs">附博士专业代码</option>
             <option value="saved">已加入清单</option>
           </select>
@@ -79,6 +79,7 @@
             <option value="">综合排序</option><option value="year">论文年份优先</option><option value="school">院校名称排序</option>
           </select>
         </div>
+        <p id="paperScope" class="voice-scope" hidden></p>
         <p id="voiceScope" class="voice-scope" hidden></p>
         <div class="grid grid-2" id="mentorGrid"></div>
         <div class="empty-tip" id="mEmpty" hidden>没有符合全部条件的导师。可移除一个筛选条件，或使用更短的关键词。</div>

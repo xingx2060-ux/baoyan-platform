@@ -188,6 +188,42 @@ async function run() {
     const withPapers = await page.evaluate(()=>Object.values(SITE_DATA.schoolExtra)
       .filter(s=>s.mentors?.some(m=>m.papers?.length)).length);
     assert.equal(withPapers,coverage.schools);
+    await open('mentors.html?state=studies');
+    const latestCount = await page.evaluate(() => {
+      const rows = Object.values(SITE_DATA.schoolExtra).flatMap(s=>s.mentors || []);
+      return rows.filter(m=>m.researchAt===SITE_DATA.mentorUpdatedAt).length;
+    });
+    assert.ok(latestCount > 0);
+    assert.ok((await page.innerText('#mCount')).startsWith('共 ' + latestCount + ' 位'));
+    await page.fill('#mKey','清华 马天宝 异质界面磨损建模');
+    assert.equal(await page.locator('#mentorGrid .paper-citation').count(),1);
+    assert.match(await page.innerText('#mentorGrid .paper-actions'),/查看教师主页/);
+    assert.match(await page.innerText('#mentorGrid .paper-topic'),/异质界面磨损建模/);
+    assert.match(await page.innerText('#mentorGrid .paper-citation'),/10\.1021\/acs\.nanolett\.4c01290/);
+    await page.selectOption('#mYear','2025');
+    assert.ok(await page.isVisible('#mEmpty'));
+    await page.selectOption('#mYear','2024');
+    await page.reload();
+    assert.equal(await page.inputValue('#mState'),'studies');
+    assert.equal(await page.locator('#mentorGrid .paper-citation').count(),1);
+    await page.selectOption('#mYear','multi');
+    assert.ok(await page.isVisible('#mEmpty'));
+    await page.fill('#mKey','清华 马天宝');
+    await page.reload();
+    assert.equal(await page.inputValue('#mYear'),'multi');
+    assert.ok(await page.isVisible('#paperScope'));
+    assert.deepEqual(await page.locator('#mentorGrid .paper-topic time').allTextContents(),['2025','2024']);
+    const teacherLink = page.locator('#mentorGrid .paper-actions a:has-text("查看教师主页")').first();
+    assert.match(await teacherLink.getAttribute('href'), /\.tsinghua\.edu\.cn\//);
+    for (const width of [320,390,768,1440]) {
+      await page.setViewportSize({width,height:844});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth &&
+        [...document.querySelectorAll('.paper-actions,.paper-topic,.paper-citation')].every(el=>el.scrollWidth<=el.clientWidth+1)));
+    }
+    await click('#mApplied [data-clear="mYear"]');
+    assert.ok(await page.isHidden('#paperScope'));
+    await click('[data-view="all"]');
+    assert.equal(await page.inputValue('#mState'),'');
     await open('mentors.html?state=email');
     assert.ok(await page.isChecked('#mEmail'));
     await page.selectOption('#mState','expanded');
@@ -199,7 +235,7 @@ async function run() {
     });
     assert.ok((await page.innerText('#mCount')).startsWith('共 ' + count + ' 位'));
     const years = await page.locator('.mentor-research summary span').allTextContents();
-    assert.ok(years.length && years[0].endsWith('2026'));
+    assert.ok(years.length && years[0].startsWith('2026'));
     await page.selectOption('#pageNumber','3');
     await page.reload();
     assert.equal(await page.inputValue('#pageNumber'),'3');

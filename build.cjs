@@ -48,6 +48,7 @@ for (const [name,items] of Object.entries({camps,plans:d.campPlan.items,notices:
 for (const c of camps.filter(c=>c.kind!=='other')) {
   assert(d.campPlan.items.some(i=>i.id===c.id && i.unit===c.unit), '缺少配套材料记录 '+c.id);
 }
+const citationsByDoi = new Map();
 for (const [school,detail] of Object.entries(d.schoolExtra)) {
   const names = new Set();
   for (const person of detail.mentors || []) {
@@ -99,27 +100,44 @@ for (const [school,detail] of Object.entries(d.schoolExtra)) {
     const titles = new Set();
     const dois = new Set();
     for (const p of person.papers) {
-      assert(p.title && !titles.has(p.title) && p.journal && Number.isInteger(p.year) && p.year <= Number(person.researchAt.slice(0,4)), '题录缺失、年份错误或重复 ' + label);
+      assert(p.topic?.trim(), '缺少论文主题 ' + label);
+      if (p.evidence !== undefined) {
+        assert(p.evidence === '教师主页列载' ||
+          (p.evidence === '作者全名、单位与公开邮箱一致' && p.doi && person.email),
+          '论文核对依据缺失 ' + label);
+      }
+      const normalizedTitle = p.title?.toLowerCase().replace(/\s/g,'');
+      assert(normalizedTitle && !titles.has(normalizedTitle) && p.journal && Number.isInteger(p.year) && p.year <= Number(person.researchAt.slice(0,4)), '题录缺失、年份错误或重复 ' + label);
       assert(p.doi ? /^10\.\d+\/.+/.test(p.doi) && p.url==='https://doi.org/'+p.doi : p.url===person.url,'论文出处不匹配 ' + label);
       if (p.doi) {
         const key = p.doi.toLowerCase();
         assert(!dois.has(key), '同一教师重复收录 DOI ' + label);
         dois.add(key);
+        const citation = p.year + ' ' + normalizedTitle;
+        assert(!citationsByDoi.has(key) || citationsByDoi.get(key) === citation,
+          '合著论文的题名或年份不一致 ' + label + ' ' + key);
+        citationsByDoi.set(key,citation);
       }
-      titles.add(p.title);
+      titles.add(normalizedTitle);
     }
   }
 }
 const counts = {notices:d.notices.length,schools:d.schools.length,posts:d.posts.length,
   quiz:d.quiz.questions.length,mentors:Object.values(d.schoolExtra).reduce((n,s)=>n+(s.mentors?.length||0),0)};
 const compactCamps = rows(camps,'id','unit','name','due','deadline','fit','url','kind','tag','sourcePending');
+// 检索与院校抽屉只需要可搜索字段，全文链接与核对说明在导师页加载。
+const directory = extra(s=>({...s,mentors:s.mentors?.map(m=>({
+  ...m,papers:m.papers && rows(m.papers,'title','journal','year','doi','topic')
+}))}));
 const search = {
   policy2028:d.policy2028,
   schools:rows(d.schools,'name','level','region','subjects','strengths'),
   notices:rows(d.notices,'id','title','school','college','subject','type','verified','deadline','deadlineTime'),
   posts:rows(d.posts,'id','title','summary','author','from','to'),
   mentorGroups:rows(d.mentorGroups,'id','school','platform','keywords'),
-  schoolExtra:extra(s=>({mentors:rows(s.mentors||[],'name','dir','title','unit','email','tags','recent','papers','catalogYear','voiceTopics','team','programs','programLevel','project')})),
+  schoolExtra:Object.fromEntries(Object.entries(directory).map(([name,s])=>[name,{
+    mentors:rows(s.mentors||[],'name','dir','title','unit','email','tags','recent','papers','catalogYear','voiceTopics','team','programs','programLevel','project')
+  }])),
   campPlan:{items:d.campPlan.items.map(i=>({id:i.id,docs:{list:i.docs?.list}}))},
   policy:{camps:rows(camps,'id','unit','name','due','deadline','fit','url','kind','tag','sourcePending','target','fitNote','event')},
   quiz:{questions:rows(d.quiz.questions,'id','course','level','q')}
@@ -128,7 +146,7 @@ const pages = {
   index:{counts,schools:rows(d.schools,'name','subjects','region','level','tags'),posts:rows(d.posts.slice(0,3),'id','title','tags','summary'),mentorCounts:extra(s=>s.mentors?.length||0),notices:d.notices.filter(n=>n.verified),
     timeline:d.timeline,links:d.links,policy:{...pick(d.policy,['timelineCompare','campCheckedAt']),camps:compactCamps}},
   admissions:{notices:d.notices},
-  database:pick(d,['schools','schoolExtra','schoolReviews']),
+  database:{...pick(d,['schools','schoolReviews']),schoolExtra:directory},
   community:{posts:d.posts},
   camps:{policy:pick(d.policy,['camps','campSkip','campCheckedAt']),campPlan:{items:d.campPlan.items}},
   guide:{timeline:d.timeline},

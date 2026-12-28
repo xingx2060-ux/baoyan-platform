@@ -152,8 +152,8 @@
     }
 
     function facultyMatch(school,m,key) {
-      const profile = mentorText(school, m) + ' ' + voiceText(m);
-      return matchesMentorQuery(key,profile) || (m.papers || []).some(p =>
+      const profile = mentorText(school,m,false) + ' ' + voiceText(m);
+      return matchesMentorQuery(key,[profile,m.recent].join(' ')) || (m.papers || []).some(p =>
         matchesMentorQuery(key, [profile,'论文',paperText(p)].join(' ')));
     }
     function render() {

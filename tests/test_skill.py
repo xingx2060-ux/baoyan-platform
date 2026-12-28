@@ -36,6 +36,33 @@ class Advisor(unittest.TestCase):
         self.assertTrue(items)
         self.assertTrue(all(m["papers"] and min(p["year"] for p in m["papers"]) >= 2023 for m in items))
 
+    def test_paper_topics(self):
+        self.assertGreaterEqual(run("check")["附论文"], 1000)
+        self.assertGreater(run("mentors", "--latest-papers")["total"], 0)
+        opts = ("mentors", "--name", "马天宝", "--topic", "异质界面磨损建模")
+        item = run(*opts)["items"][0]
+        self.assertEqual(len(item["papers"]), 1)
+        self.assertEqual(item["papers"][0]["evidence"], "教师主页列载")
+        self.assertEqual(item["papers"][0]["doi"], "10.1021/acs.nanolett.4c01290")
+        self.assertEqual(run(*opts, "--since", "2025")["total"], 0)
+
+    def test_multi_year(self):
+        opts = ("mentors", "--school", "清华大学", "--name", "马天宝", "--multi-year")
+        item = run(*opts)["items"][0]
+        self.assertEqual({p["year"] for p in item["papers"]}, {2024, 2025})
+        self.assertEqual(run(*opts, "--topic", "异质界面磨损建模")["total"], 0)
+        self.assertEqual(run(*opts, "--since", "2025")["total"], 0)
+        sample = run("mentors", "--latest-papers", "--multi-year", "--limit", "40")
+        self.assertTrue(sample["items"])
+        for m in sample["items"]:
+            self.assertGreaterEqual(len({p["year"] for p in m["papers"]}), 2)
+
+    def test_project_with_cross_year_papers(self):
+        item = run("mentors", "--school", "天津大学", "--name", "郝康达", "--multi-year")["items"][0]
+        self.assertIn("扫描激光", item["project"]["topic"])
+        self.assertEqual({p["year"] for p in item["papers"]}, {2024, 2025})
+        self.assertTrue(all(p["topic"] and p.get("doi") for p in item["papers"]))
+
     def test_history(self):
         self.assertEqual(run("mentors", "--name", "梁嘉杰", "--school", "南开大学")["total"], 0)
         item = run("mentors", "--name", "梁嘉杰", "--include-history")["items"][0]

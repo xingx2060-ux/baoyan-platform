@@ -12,7 +12,7 @@ for (const {name:school} of data.schools) {
   for (const m of data.schoolExtra[school].mentors || []) {
     const record = {school,...pick(m,'unit name title dir url sourceUrl checkedAt catalogYear recent researchAt voicesCheckedAt team programs programLevel project'),
       status:m.checkedAt?'已核对':m.snapshot?'索引':'历史'};
-    if (m.papers) record.papers = m.papers.map(p=>pick(p,'title journal year doi url'));
+    if (m.papers) record.papers = m.papers.map(p=>pick(p,'title journal year doi url topic evidence'));
     if (m.voices) record.voices = m.voices.map(v=>({
       ...pick(v,'role topic source date url'), named:Boolean(v.student)
     }));
