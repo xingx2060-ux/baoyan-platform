@@ -10,9 +10,9 @@ const pick = (item,keys) => Object.fromEntries(keys.split(' ').map(k=>[k,item[k]
 const mentors = [];
 for (const {name:school} of data.schools) {
   for (const m of data.schoolExtra[school].mentors || []) {
-    const record = {school,...pick(m,'unit name title dir dirEvidence dirUrl url sourceUrl checkedAt catalogYear recent researchAt voicesCheckedAt team programs programLevel project'),
+    const record = {school,...pick(m,'unit name title dir dirEvidence sourceIssue dirUrl url sourceUrl checkedAt catalogYear recent researchAt voicesCheckedAt team programs programLevel project'),
       status:m.checkedAt?'已核对':m.snapshot?'索引':'历史'};
-    if (m.papers) record.papers = m.papers.map(p=>pick(p,'title journal year doi url topic evidence'));
+    if (m.papers) record.papers = m.papers.map(p=>pick(p,'title journal year doi url topic evidence reviewStatus citationNote erratum'));
     if (m.voices) record.voices = m.voices.map(v=>({
       ...pick(v,'role topic source date url'), named:Boolean(v.student)
     }));
@@ -26,7 +26,7 @@ const notices = data.notices.filter(n=>n.verified).map(n=>({
 for (const c of data.policy.camps) {
   if (c.sourcePending || c.kind==='other' || !c.due || !/^https:\/\/[^/]+\.(edu|cas|ac)\.cn\//.test(c.url)) continue;
   if (!/冬季|冬令营/.test(c.name)) throw Error('请确认新增活动的分类 '+c.name);
-  notices.push({school:c.unit,title:c.name,type:'冬令营',deadline:c.due,
+  notices.push({school:c.unit,title:c.name,type:'冬令营',deadline:c.due,deadlineLabel:c.deadlineLabel,
     deadlineTime:c.deadline.match(/\b\d\d:\d\d\b/)?.[0],url:c.url,checkedAt:data.policy.campCheckedAt});
 }
 notices.sort((a,b)=>a.deadline.localeCompare(b.deadline));

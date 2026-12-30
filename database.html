@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="保研院校数据库：院校层次、优势学科、招生资料、排名与英语参考、考核方式一览。">
+  <meta name="description" content="保研院校数据库：按地区、学科及院系查师资，比较有论文和研究方向原文的档案，回查招生通知。">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <meta name="theme-color" content="#2563eb">
   <meta property="og:type" content="website">
   <meta property="og:title" content="院校数据库 · 保研直通车">
-  <meta property="og:description" content="保研院校数据库：院校层次、优势学科、招生资料、排名与英语参考、考核方式一览。">
+  <meta property="og:description" content="保研院校数据库：按地区、学科及院系查师资，比较有论文和研究方向原文的档案，回查招生通知。">
   <meta property="og:site_name" content="保研直通车">
   <title>院校数据库 · 保研直通车</title>
   <link rel="stylesheet" href="css/style.css">
@@ -22,7 +22,7 @@
   <section class="page-hero">
     <div class="container">
       <h1>院校数据库</h1>
-      <p>按铸造、塑性成形、焊接、增材制造或新能源方向查院校。规模、门槛与四非友好度含未核实的示例数据，申请前请查目标院系当届简章。</p>
+      <p>按铸造、塑性成形、焊接、增材制造或新能源方向查院校。表中人数按本站收录的档案统计，点开学校可查看院系和资料出处。</p>
     </div>
   </section>
 
@@ -39,17 +39,17 @@
           <option>其他</option>
         </select></div>
         <div class="filter-pair"><label for="fDir">方向</label><select id="fDir"><option value="">全部方向</option></select></div>
-        <div class="filter-pair"><label for="fFriendly">四非友好度</label><select id="fFriendly">
+        <div class="filter-pair"><label for="fEvidence">收录资料</label><select id="fEvidence">
           <option value="">全部</option>
-          <option value="高">高</option>
-          <option value="中">中</option>
-          <option value="低">低</option>
+          <option value="project">有科研项目</option>
+          <option value="program">有专业代码</option>
+          <option value="voice">有学生公开反馈</option>
         </select></div>
         <div class="filter-pair"><label for="fRegion">地区</label><select id="fRegion"><option value="">全部</option></select></div>
         <div class="filter-pair"><label for="fSort">排序</label><select id="fSort">
           <option value="default">默认</option>
-          <option value="eval">按学科评估</option>
-          <option value="friendly">按四非友好度</option>
+          <option value="direct">按方向有原文人数</option>
+          <option value="paper">按附论文人数</option>
         </select></div>
         <input type="text" id="fKey" aria-label="搜院校、学科、导师或论文…" placeholder="搜院校、学科、导师或论文…">
         <span class="count" id="fCount" role="status"></span>
@@ -64,9 +64,9 @@
               <th style="width:240px;">院校</th>
               <th style="width:88px;">层次</th>
               <th style="width:116px;">地区 / 城市</th>
-              <th style="width:188px;">优势学科</th>
-              <th style="width:116px;">规模参考</th>
-              <th style="width:76px;">四非友好</th>
+              <th style="width:188px;">学科方向</th>
+              <th style="width:116px;">收录师资</th>
+              <th style="width:76px;">附论文</th>
               <th style="width:80px;">详情</th>
             </tr>
           </thead>
@@ -76,7 +76,7 @@
       <div class="empty-tip" id="emptyTip" style="display:none;">没有匹配的院校，试试其他关键词？</div>
 
       <p style="margin-top:14px; font-size:13px; color:var(--text-light);">
-        名额、排名和英语一栏含历史记录与经验估计；具体要求按招生单位、专业、学位类型和当届简章核对。
+        “附论文”统计至少附一条题录的教师，同一人只计一次。本站收录人数与招生名额无关。排名、英语要求及考核方式请查目标院系当届简章。
       </p>
     </div>
   </section>
@@ -125,7 +125,7 @@
       const o = document.createElement('option'); o.value = v; o.textContent = v; regionSel.appendChild(o);
     });
 
-    /* ---------- 方向归类（按关键词匹配优势学科） ---------- */
+    /* ---------- 方向归类（按关键词匹配学科方向） ---------- */
     const directions = new Map(D.schools.map(s=>[s.name,s.tags || directionLabels(s.subjects)]));
     const available = new Set([...directions.values()].flat());
     const dirSel = document.getElementById('fDir');
@@ -135,8 +135,17 @@
     });
 
     /* ---------- 排序与志愿梯度 ---------- */
-    const EVAL_ORDER = { 'A+': 0, 'A': 1, 'A-': 2, 'B+': 3, 'B': 4, 'B-': 5 };
-    const F_ORDER = { '高': 0, '中': 1, '低': 2 };
+    const coverage = new Map(D.schools.map(s => [s.name, schoolCoverage(D.schoolExtra[s.name])]));
+    function schoolEvidence(s) {
+      const n = coverage.get(s.name);
+      return `<dl class="drawer-dl">
+        <dt>收录师资</dt><dd>${n.total} 人，其中 ${n.direct} 人有研究方向原文或博士目录依据</dd>
+        <dt>研究资料</dt><dd>${n.paper} 人附论文，${n.project} 人附科研项目</dd>
+        <dt>其他出处</dt><dd>${n.program} 人有招生专业记录，${n.voice} 人有学生公开反馈</dd>
+        <dt>申请条件</dt><dd>请查当届简章确认名额、排名、外语及考核要求。</dd>
+      </dl>
+      <a class="mentor-link" href="mentors.html?school=${encodeURIComponent(s.name)}#mentorLib">按院系查看原文 →</a>`;
+    }
     const TIER_CLS = { '冲': 'badge-red', '稳': 'badge-orange', '保': 'badge-green' };
     const suggestTier = window.schoolTier;
 
@@ -144,9 +153,6 @@
     const cmpSel = [];
 
     function is985(s) { return s.level.includes('985'); }
-    function friendlyBadge(lv) {
-      return { '高': 'badge-green', '中': 'badge-orange', '低': 'badge-red' }[lv] || 'badge-gray';
-    }
     function reviewTagBadge(tag) {
       return { '流程': 'badge-blue', '门槛': 'badge-purple', '避坑': 'badge-red', '就业': 'badge-green', '捡漏': 'badge-orange' }[tag] || 'badge-gray';
     }
@@ -159,7 +165,7 @@
     function render() {
       const level = document.getElementById('fLevel').value;
       const dir = dirSel.value;
-      const friendly = document.getElementById('fFriendly').value;
+      const evidence = document.getElementById('fEvidence').value;
       const region = regionSel.value;
       const sort = document.getElementById('fSort').value;
       const key = document.getElementById('fKey').value.trim().toLowerCase();
@@ -167,18 +173,16 @@
       const list = D.schools.filter(s => {
         const ex = D.schoolExtra[s.name] || {};
         if (level && !s.level.includes(level)) return false;
-        if (friendly && ex.friendly !== friendly) return false;
+        if (evidence && !coverage.get(s.name)[evidence]) return false;
         if (region && s.region !== region) return false;
         if (dir && !directions.get(s.name).includes(dir)) return false;
-        if (key && !matchesMentorQuery(key,[s.name,s.city,s.region,...s.subjects,s.strengths].join(' '))
+        if (key && !matchesMentorQuery(key,[s.name,s.city,s.region,...s.subjects].join(' '))
           && !ex.mentors?.some(m=>facultyMatch(s.name,m,key))) return false;
         return true;
       });
 
-      if (sort === 'eval') list.sort((a, b) => (EVAL_ORDER[a.eval] ?? 99) - (EVAL_ORDER[b.eval] ?? 99));
-      if (sort === 'friendly') {
-        const f = n => { const ex = D.schoolExtra[n] || {}; return F_ORDER[ex.friendly] ?? 99; };
-        list.sort((a, b) => f(a.name) - f(b.name));
+      if (sort === 'direct' || sort === 'paper') {
+        list.sort((a,b) => coverage.get(b.name)[sort] - coverage.get(a.name)[sort]);
       }
 
       document.getElementById('fCount').textContent = `共 ${list.length} 所`;
@@ -195,12 +199,12 @@
         return `
         <tr>
           <td><label class="cmp-check"><input type="checkbox" aria-label="对比${window.esc(s.name)}" data-cmp="${window.esc(s.name)}"${checked} title="加入对比"></label></td>
-          <td class="s-name"><div class="fav-row">${window.favStar('schools', s.name,favorites)}<a href="database.html?m=${encodeURIComponent(s.name)}" class="s-name-link" onclick="openDrawer('${window.esc(s.name)}');return false;">${window.esc(s.name)}</a>${tierBadge}</div><small>${(s.city || '').includes('/') ? '多校区' : window.esc(s.city || '')}${reviews.length ? ` · ${reviews.length} 条院校经验摘录` : ''}</small></td>
+          <td class="s-name"><div class="fav-row">${window.favStar('schools', s.name,favorites)}<a href="database.html?m=${encodeURIComponent(s.name)}" class="s-name-link" onclick="openDrawer('${window.esc(s.name)}');return false;">${window.esc(s.name)}</a>${tierBadge}</div><small>${(s.city || '').includes('/') ? '多校区' : window.esc(s.city || '')}${reviews.length ? ` · ${reviews.length} 条经验线索` : ''}</small></td>
           <td><span class="badge ${is985(s) ? 'badge-red' : 'badge-blue'}">${window.esc(s.level)}</span></td>
           <td class="muted">${window.esc(s.region)} · ${window.esc(s.city)}</td>
           <td>${s.subjects.map(x => `<span class="badge badge-gray" style="margin:1px 3px 1px 0;">${window.esc(x)}</span>`).join('')}</td>
-          <td class="muted" data-label="规模参考">${window.esc(s.quota)}</td>
-          <td data-label="四非友好度">${ex.friendly ? `<span class="badge ${friendlyBadge(ex.friendly)}" title="${window.esc(ex.friendlyNote || '')}">${ex.friendly}</span>` : '<span class="badge badge-gray">—</span>'}</td>
+          <td class="muted" data-label="收录师资">${coverage.get(s.name).total} 人</td>
+          <td data-label="附论文">${coverage.get(s.name).paper} 人</td>
           <td><button class="row-more" aria-expanded="false" data-name="${window.esc(s.name)}" aria-controls="${id}" onclick="toggleDetail(this)">展开 ↓</button></td>
         </tr>
         <tr class="row-detail" id="${id}" hidden></tr>`;
@@ -212,21 +216,13 @@
       const reviews = D.schoolReviews[s.name] || [];
       return `
           <td colspan="8" style="background:#f8fbff;">
-            <dl style="display:grid; grid-template-columns:110px 1fr; gap:8px 14px; font-size:14px; margin:4px 0;">
-              <dt style="font-weight:600;">排名参考</dt><dd style="margin:0; color:var(--text-secondary);">${window.esc(s.rank)}</dd>
-              <dt style="font-weight:600;">英语参考</dt><dd style="margin:0; color:var(--text-secondary);">${window.esc(s.eng)}</dd>
-              <dt style="font-weight:600;">考核方式</dt><dd style="margin:0; color:var(--text-secondary);">${window.esc(s.exam)}</dd>
-              <dt style="font-weight:600;">院校亮点</dt><dd style="margin:0; color:var(--text-secondary);">${window.esc(s.strengths)}</dd>
-              ${ex.interview ? `<dt style="font-weight:600;">面试攻略</dt><dd style="margin:0; color:var(--text-secondary);">${window.esc(ex.interview)}</dd>` : ''}
-              ${ex.friendly ? `<dt style="font-weight:600;">四非友好度</dt><dd style="margin:0; color:var(--text-secondary);"><span class="badge ${friendlyBadge(ex.friendly)}">${ex.friendly}</span> ${window.esc(ex.friendlyNote || '')}</dd>` : ''}
-            </dl>
-            <div class="tip" style="margin-top:10px; background:var(--warning-bg); color:#92400e; padding:10px 14px; border-radius:8px; font-size:13.5px;">过来人提示：${window.esc(s.tip)}</div>
+            ${schoolEvidence(s)}
             ${reviews.length ? `
             <div class="review-block">
-              <div class="review-title">经验摘录 <small>部分摘录只有来源名称，具体经历与数据有待查原文</small></div>
+              <div class="review-title">经验摘录 <small>旧版摘录缺少可回查的原文，仅保留来源线索</small></div>
               ${reviews.map(r => `
                 <div class="review-item">
-                  <div class="review-text">${window.esc(r.text)}</div>
+                  <div class="review-text">${window.esc(r.tag)}话题 · 原文待核实</div>
                   <div class="review-meta"><span class="badge ${reviewTagBadge(r.tag)}">${window.esc(r.tag)}</span><span>${window.esc(r.source)}</span></div>
                 </div>`).join('')}
             </div>` : ''}
@@ -256,11 +252,11 @@
             <div class="mentor-top">
               <a href="${window.mentorUrl(name, m.name)}"><b>${window.esc(m.name)}</b></a>
               <span class="mentor-title">${window.esc(m.title)}</span>
-              <span class="mentor-date">${m.checkedAt ? window.esc(m.checkedAt) + ' 核对' : m.snapshot ? '官网索引 · 待复核' : '历史资料 · 待复核'}</span>
+              <span class="mentor-date">${window.esc(mentorReview(m))}</span>
             </div>
             ${m.unit ? `<p class="mentor-note">${window.esc(m.unit)}</p>` : ''}
             ${window.directionHTML(m)}
-            ${m.papers?.length ? `<p class="mentor-note">论文主题 · ${window.esc(m.recent)}</p>
+            ${m.papers?.length ? `<p class="mentor-note">${m.papers.some(p=>p.reviewStatus) ? '含待核论文' : '论文主题'} · ${window.esc(m.recent)}</p>
             <a class="mentor-link" href="${window.mentorUrl(name,m.name)}&amp;paper=1#mentorLib">查看 ${m.papers.length} 篇论文 →</a>` : ''}
             ${m.note ? `<p class="mentor-note">${window.esc(m.note)}</p>` : ''}
             ${m.question ? `<p class="mentor-note">读论文时可以想一想，${window.esc(m.question)}</p>` : ''}
@@ -279,30 +275,19 @@
           <div class="badges" style="margin-top:8px;">
             <span class="badge ${is985(s) ? 'badge-red' : 'badge-blue'}">${window.esc(s.level)}</span>
             <span class="badge badge-gray">${window.esc(s.region)} · ${window.esc(s.city)}</span>
-            ${s.eval && s.eval !== '—' ? `<span class="badge badge-purple">学科评估 ${s.eval}</span>` : ''}
-            ${ex.friendly ? `<span class="badge ${friendlyBadge(ex.friendly)}">四非友好 ${ex.friendly}</span>` : ''}
             ${sug ? `<span class="badge ${sugCls}">${tierSource(name)} ${sug}</span>` : ''}
           </div>
         </div>
 
         <div class="drawer-section">
-          <h4>优势学科</h4>
+          <h4>学科方向</h4>
           <div>${s.subjects.map(x => `<span class="badge badge-gray" style="margin:2px 4px 2px 0;">${window.esc(x)}</span>`).join('')}</div>
         </div>
 
         <div class="drawer-section">
-          <h4>申请参考 <span class="badge badge-gray">含示例数据 · 待核实</span></h4>
-          <dl class="drawer-dl">
-            <dt>规模参考</dt><dd>${window.esc(s.quota)}</dd>
-            <dt>排名参考</dt><dd>${window.esc(s.rank)}</dd>
-            <dt>英语要求</dt><dd>${window.esc(s.eng)}</dd>
-            <dt>考核方式</dt><dd>${window.esc(s.exam)}</dd>
-            <dt>院校亮点</dt><dd>${window.esc(s.strengths)}</dd>
-          </dl>
+          <h4>本站收录情况</h4>
+          ${schoolEvidence(s)}
         </div>
-
-        ${ex.interview ? `<div class="drawer-section"><h4>面试攻略</h4><p>${window.esc(ex.interview)}</p></div>` : ''}
-        ${ex.friendlyNote ? `<div class="drawer-section"><h4>四非友好度（${ex.friendly}）</h4><p>${window.esc(ex.friendlyNote)}</p></div>` : ''}
 
         ${(ex.mentors && ex.mentors.length) ? `<div class="drawer-section">
           <h4>相关导师 <small class="mentor-date">${ex.mentors.length} 位</small></h4>
@@ -319,17 +304,12 @@
         </div>` : (ex.mentorNote ? `<div class="drawer-section"><h4>对口导师</h4><p class="mentor-note">${window.esc(ex.mentorNote)}</p></div>` : '')}
 
         ${reviews.length ? `<div class="drawer-section">
-          <h4>经验摘录</h4><p>部分摘录只有来源名称，具体经历与数据有待查原文。</p>
+          <h4>经验摘录</h4><p>旧版摘录缺少可回查的原文，仅保留来源线索。</p>
           ${reviews.map(r => `<div class="review-item">
-            <div class="review-text">${window.esc(r.text)}</div>
+            <div class="review-text">${window.esc(r.tag)}话题 · 原文待核实</div>
             <div class="review-meta"><span class="badge ${reviewTagBadge(r.tag)}">${window.esc(r.tag)}</span><span>${window.esc(r.source)}</span></div>
           </div>`).join('')}
         </div>` : ''}
-
-        <div class="drawer-section">
-          <h4>过来人提示</h4>
-          <div class="tip" style="background:var(--warning-bg); color:#92400e; padding:10px 14px; border-radius:8px; font-size:13.5px;">${window.esc(s.tip)}</div>
-        </div>
 
         <div class="drawer-actions">
           <a class="btn btn-ghost btn-sm" href="mentors.html${ex.mentors?.length ? '?school=' + encodeURIComponent(name) : ''}">${ex.mentors?.length ? '查看本校导师' : '查导师'} →</a>
@@ -377,17 +357,14 @@
     /* ---------------- 院校对比（最多 3 所并排） ---------------- */
     const CMP_ROWS = [
       ['层次', s => s.level],
-      ['学科评估', s => s.eval && s.eval !== '—' ? `<span class="badge badge-purple">${window.esc(s.eval)}</span>` : '—'],
-      ['优势方向', s => s.subjects.map(x => `<span class="badge badge-gray" style="margin:1px 2px 1px 0;">${window.esc(x)}</span>`).join('')],
-      ['四非友好度', s => { const ex = D.schoolExtra[s.name] || {}; return ex.friendly ? `<span class="badge ${friendlyBadge(ex.friendly)}">${ex.friendly}</span>` : '—'; }],
+      ['学科方向', s => s.subjects.map(x => `<span class="badge badge-gray" style="margin:1px 2px 1px 0;">${window.esc(x)}</span>`).join('')],
       ['志愿梯度', s => { const t = suggestTier(s.name); return t ? `<span class="badge ${TIER_CLS[t]}">${t}</span>` : '—'; }],
-      ['规模参考', s => window.esc(s.quota)],
-      ['排名参考', s => window.esc(s.rank)],
-      ['英语要求', s => window.esc(s.eng)],
-      ['考核方式', s => window.esc(s.exam)],
-      ['面试攻略', s => { const ex = D.schoolExtra[s.name] || {}; return window.esc(ex.interview || '—'); }],
-      ['院校亮点', s => window.esc(s.strengths)],
-      ['过来人提示', s => window.esc(s.tip)]
+      ['收录师资', s => coverage.get(s.name).total + ' 人'],
+      ['方向有原文', s => coverage.get(s.name).direct + ' 人'],
+      ['附论文', s => coverage.get(s.name).paper + ' 人'],
+      ['附科研项目', s => coverage.get(s.name).project + ' 人'],
+      ['学生反馈', s => coverage.get(s.name).voice + ' 位教师有公开出处'],
+      ['院系与来源', s => `<a href="mentors.html?school=${encodeURIComponent(s.name)}#mentorLib">查看师资 →</a>`]
     ];
 
     function updateCmpBar() {
@@ -443,7 +420,7 @@
       if (e.target === e.currentTarget) { e.currentTarget.classList.remove('show'); document.body.style.overflow = ''; }
     });
 
-    const view = listView(document.querySelector('.school-table-wrap'),['fLevel','fDir','fFriendly','fSort','fRegion','fKey'],render);
+    const view = listView(document.querySelector('.school-table-wrap'),['fLevel','fDir','fEvidence','fSort','fRegion','fKey'],render);
     render();
     updateCmpBar();
   </script>

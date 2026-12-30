@@ -62,6 +62,9 @@ for (const [school,detail] of Object.entries(d.schoolExtra)) {
     assert((person.dirEvidence === '博士招生目录') === !!person.catalogYear, '目录方向缺少年份 ' + label);
     assert((person.dirEvidence === '2017 年作者简介') === !!person.dirUrl, '历史方向缺少独立出处 ' + label);
     if (person.dirUrl) assert(/^https:\/\/qikan\.cmes\.org\/sxgcxb\/CN\/10\.[\d.]+\/[\w.\-]+$/.test(person.dirUrl),'请检查方向出处 ' + label);
+    if (person.sourceIssue) {
+      assert(['历史资料','原档待核','索引待核'].includes(person.dirEvidence), '来源待复核，不得作为方向原文 ' + label);
+    }
     if (person.facultyAddedAt) {
       assert(person.dir && person.title && (person.checkedAt || person.snapshot) && person.unit !== '-', '档案不完整 ' + label);
       for (const link of person.sourceUrl ? [person.url,person.sourceUrl] : [person.url]) {
@@ -108,6 +111,7 @@ for (const [school,detail] of Object.entries(d.schoolExtra)) {
     const dois = new Set();
     for (const p of person.papers) {
       assert(p.topic?.trim(), '缺少论文主题 ' + label);
+      if (p.erratum) assert(p.doi && p.citationNote && /^https:\/\/doi\.org\/10\.\d+\/[\w./-]+$/.test(p.erratum), '勘误缺少原文 ' + label);
       if (p.evidence !== undefined) {
         assert(p.evidence === '教师主页列载' || (p.evidence === '期刊署名与院系一致' && p.doi) ||
           (p.evidence === '作者全名、单位与公开邮箱一致' && p.doi && person.email),
@@ -131,37 +135,39 @@ for (const [school,detail] of Object.entries(d.schoolExtra)) {
 }
 const counts = {notices:d.notices.length,schools:d.schools.length,posts:d.posts.length,
   quiz:d.quiz.questions.length,mentors:Object.values(d.schoolExtra).reduce((n,s)=>n+(s.mentors?.length||0),0)};
-const compactCamps = rows(camps,'id','unit','name','due','deadline','fit','url','kind','tag','sourcePending');
+const compactCamps = rows(camps,'id','unit','name','due','deadline','deadlineLabel','fit','url','kind','tag','sourcePending');
 // 检索与院校抽屉只需要可搜索字段，全文链接与核对说明在导师页加载。
-const directory = extra(s=>({...s,mentors:s.mentors?.map(m=>({
-  ...m,papers:m.papers && rows(m.papers,'title','journal','year','doi','topic')
+const directory = extra(s=>({...pick(s,['mentorScope','mentorNote']),mentors:s.mentors?.map(m=>({
+  ...m,papers:m.papers && rows(m.papers,'title','journal','year','doi','topic','citationNote')
 }))}));
 const search = {
   policy2028:d.policy2028,
-  schools:rows(d.schools,'name','level','region','subjects','strengths'),
+  schools:rows(d.schools,'name','level','region','subjects'),
   notices:rows(d.notices,'id','title','school','college','subject','type','verified','deadline','deadlineTime'),
   posts:rows(d.posts,'id','title','summary','author','from','to'),
   mentorGroups:rows(d.mentorGroups,'id','school','platform','keywords'),
   schoolExtra:Object.fromEntries(Object.entries(directory).map(([name,s])=>[name,{
-    mentors:rows(s.mentors||[],'name','dir','dirEvidence','title','unit','email','tags','recent','papers','catalogYear','voiceTopics','team','programs','programLevel','project')
+    mentors:rows(s.mentors||[],'name','dir','dirEvidence','sourceIssue','title','unit','email','tags','recent','papers','catalogYear','voiceTopics','team','programs','programLevel','project')
   }])),
   campPlan:{items:d.campPlan.items.map(i=>({id:i.id,docs:{list:i.docs?.list}}))},
-  policy:{camps:rows(camps,'id','unit','name','due','deadline','fit','url','kind','tag','sourcePending','target','fitNote','event')},
+  policy:{camps:rows(camps,'id','unit','name','due','deadline','deadlineLabel','fit','url','kind','tag','sourcePending','target','fitNote','event')},
   quiz:{questions:rows(d.quiz.questions,'id','course','level','q')}
 };
 const pages = {
   index:{counts,schools:rows(d.schools,'name','subjects','region','level','tags'),posts:rows(d.posts.slice(0,3),'id','title','tags','summary'),mentorCounts:extra(s=>s.mentors?.length||0),notices:d.notices.filter(n=>n.verified),
     timeline:d.timeline,links:d.links,policy:{...pick(d.policy,['timelineCompare','campCheckedAt']),camps:compactCamps}},
   admissions:{notices:d.notices},
-  database:{...pick(d,['schools','schoolReviews']),schoolExtra:directory},
+  database:{schools:rows(d.schools,'name','level','region','city','subjects','tags'),schoolExtra:directory,
+    schoolReviews:Object.fromEntries(Object.entries(d.schoolReviews).map(([k,v])=>[k,rows(v,'source','tag')]))},
   community:{posts:d.posts},
   camps:{policy:pick(d.policy,['camps','campSkip','campCheckedAt']),campPlan:{items:d.campPlan.items}},
   guide:{timeline:d.timeline},
   prep:{prep:d.prep},
   quiz:{quiz:d.quiz},
   mentors:{...pick(d,['contactMail','contactTimeline','mentorGroups','mentorUpdatedAt','emailTemplates']),schoolExtra:extra(s=>({mentors:s.mentors}))},
-  my:{...pick(d,['timeline','competitions','notices','a2Rule','a3Rule']),mentorGroups:rows(d.mentorGroups,'id','platform'),policy:{...d.policy,camps:rows(camps,'id','unit','name','due','deadline','fit','url','kind','tag','target','sourcePending')},
-    schools:rows(d.schools,'name','level','region','subjects','quota'),schoolExtra:extra(s=>({friendly:s.friendly}))}
+  my:{...pick(d,['timeline','competitions','notices','a2Rule','a3Rule']),mentorGroups:rows(d.mentorGroups,'id','platform'),policy:{...d.policy,camps:rows(camps,'id','unit','name','due','deadline','deadlineLabel','fit','url','kind','tag','target','sourcePending')},
+    schools:rows(d.schools,'name','level','region','subjects'),
+    schoolExtra:extra(s=>({coverage:{total:s.mentors?.length||0,paper:s.mentors?.filter(m=>m.papers?.length).length||0}}))}
 };
 const files = new Map();
 function asset(name,text) {

@@ -22,7 +22,7 @@
   for (const c of data.policy.camps) {
     if (c.kind==='other' || c.tag !== '已发布' || campInfo(c).uncertain || !c.url) continue;
     register({id:'camp-'+c.id, date:c.due, time:c.deadline?.match(/\b\d\d:\d\d\b/)?.[0] || '',
-      title:c.unit, detail:c.name, url:c.url, kind:'冬令营', href:campHref(c), campId:campKey(c)});
+      title:c.unit, before:c.deadlineLabel, detail:[c.name,c.deadlineLabel].filter(Boolean).join(' · '), url:c.url, kind:'冬令营', href:campHref(c), campId:campKey(c)});
   }
   for (const n of data.notices) {
     if (!n.verified || !n.url || cycleState().archived) continue;

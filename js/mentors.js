@@ -95,27 +95,31 @@
     if (!p) return '暂未收录';
     return `<b>${esc(p.fund)} · ${p.start}–${p.end}</b><br>${esc(p.topic)}
       <br><a href="${esc(person.url)}" target="_blank" rel="noopener noreferrer">查看项目出处 ↗</a>
-      <small> · ${esc(p.checkedAt)} 核对</small>`;
+      <small> · ${esc(p.checkedAt)} 核对${p.reviewStatus ? ' · ' + esc(p.reviewStatus) + '，请重新确认项目出处' : ''}</small>`;
   }
   function researchHTML(person) {
     if (!person.papers.length) return '';
     const years = person.papers.map(p => p.year);
     const range = [...new Set(years)].sort((a,b)=>b-a).join('、');
+    const needsCheck = person.papers.some(p=>p.reviewStatus);
     const compact = person.recent === person.papers.map(p=>p.topic).join('、');
     const articles = person.papers.map(p => {
       const home = p.evidence === '教师主页列载';
-      const evidence = home || !p.evidence ? '' : '<small class="paper-evidence">核对依据 · ' + esc(p.evidence) + '</small>';
+      const evidence = home || p.reviewStatus || !p.evidence ? '' : '<small class="paper-evidence">核对依据 · ' + esc(p.evidence) + '</small>';
       const source = (url,label) => '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + label + ' ↗</a>';
       return '<li' + (selectedWork === p.title ? ' class="selected-work"' : '') + '>' +
         (p.topic ? '<div class="paper-topic"><time datetime="' + p.year + '">' + p.year + '</time><span>' + esc(p.topic) + '</span></div>' : '') +
         '<p class="paper-citation"><strong>' + esc(p.title) + '</strong> <span>' + esc(p.journal) + ' · ' + p.year +
-        (p.doi ? ' · DOI ' + esc(p.doi) : '') + '</span></p>' + evidence +
+        (p.doi ? ' · DOI ' + esc(p.doi) : '') + '</span>' +
+        (p.citationNote ? '<small class="paper-evidence"> · ' + esc(p.citationNote) + '</small>' : '') + '</p>' + evidence +
         '<div class="paper-actions">' + (p.doi ? source(p.url,'打开 DOI') : '') +
+        (p.erratum ? source(p.erratum,'查看期刊勘误') : '') +
         (home ? source(person.url,'查看教师主页') : !p.doi ? source(p.url,'查看官网出处') : '') +
         '<button type="button" class="copy-paper">复制题录</button></div></li>';
     }).join('');
     const expand = byId('mState').value === 'studies' || byId('mYear').value || byId('mKey').value.trim();
-    return '<section class="mentor-research"><p' + (compact ? ' class="paper-overview"' : '') + '><b>论文主题</b>' + esc(person.recent) + '</p>' +
+    return '<section class="mentor-research">' +
+      (needsCheck ? '<p class="paper-evidence">含待核论文，引用前请核对作者、单位和题录出处。</p>' : '') + '<p' + (compact ? ' class="paper-overview"' : '') + '><b>论文主题</b>' + esc(person.recent) + '</p>' +
       '<details' + (expand ? ' open' : '') + '><summary>相关论文 · ' + person.papers.length + ' 篇 <span>' +
       range + '</span></summary><ul>' + articles + '</ul><small>题录核对于 ' +
       esc(person.researchAt) + '，仅列部分成果。主题按当前题录归纳，不代表招生方向。</small></details></section>';
@@ -200,9 +204,9 @@
       ['分年论文主题', m => m.papers.length && m.papers.every(p=>p.topic)
         ? m.papers.map(p=>p.year + ' · ' + esc(p.topic)).join('<br>')
         : esc(m.recent || '暂无已核对的题录')],
-      ['收录论文', m => m.papers.map(p => `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${p.year} · ${esc(p.title)} ↗</a><small>${esc(p.journal)}</small>`).join('') || '暂未收录'],
+      ['收录论文', m => m.papers.map(p => `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${p.year} · ${esc(p.title)} ↗</a><small>${esc([p.journal,p.citationNote].filter(Boolean).join(' · '))}</small>`).join('') || '暂未收录'],
       ['学生反馈', m => m.voices?.map(v => `<a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">${esc(v.topic)} ↗</a><small>${esc(v.role)} · ${v.student ? '具名' : '未署名'} · ${esc(v.date || '日期未标明')}</small>`).join('') || '暂无可核对的公开资料'],
-      ['资料来源', m => esc(m.checkedAt ? m.checkedAt + ' 核对' : m.snapshot ? '官网索引 · 待复核' : '历史资料 · 待复核') + mentorSources(m)]
+      ['资料来源', m => esc(mentorReview(m)) + mentorSources(m)]
     ];
     byId('compareBody').innerHTML = `<p>展示完整档案，不限当前筛选条件。个人经历仅供参考，招生情况请向院系确认。</p>
       ${people.length === 3 ? '<p class="compare-hint">左右滑动查看全部 3 位导师 →</p>' : ''}
@@ -212,13 +216,13 @@
     compareDialog.showModal();
   };
   function mentorCard(person) {
-    const date = person.checkedAt ? `档案核对 ${esc(person.checkedAt)}` : person.snapshot ? '官网索引 · 待复核' : '历史资料 · 待复核';
+    const date = esc(mentorReview(person));
     return `<article class="card mentor-card">
       <div class="mentor-head">
         <div class="faculty-identity">
           <span class="faculty-monogram" aria-hidden="true">${esc([...person.name][0])}</span>
           <div><h3>${esc(person.name)} <small>${esc(person.title)}</small></h3>
-          <span class="mentor-date${person.checkedAt ? ' checked' : ''}">${date}</span></div>
+          <span class="mentor-date${person.checkedAt && !person.sourceIssue ? ' checked' : ''}">${date}</span></div>
         </div>
         ${compareButton(person)}
       </div>
@@ -294,7 +298,7 @@
       if (requireEmail && !person.email) return false;
       if (voices && !person.voices?.length) return false;
       if (voices === 'named' && !person.voices.some(v=>v.student)) return false;
-      if (state === 'reviewed' && !person.checkedAt) return false;
+      if (state === 'reviewed' && (!person.checkedAt || person.sourceIssue)) return false;
       return true;
     }).map(person => {
       if ((!key && (!year || year === '1')) || !person.papers.length) return person;

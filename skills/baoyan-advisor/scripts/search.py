@@ -41,6 +41,8 @@ def check(mentors, notices):
                 and m.get("dirEvidence") in DIRECTION_TYPES, label)
         require((m["dirEvidence"] == "博士招生目录") == bool(m.get("catalogYear")), label)
         require((m["dirEvidence"] == "2017 年作者简介") == bool(m.get("dirUrl")), label)
+        if m.get("sourceIssue"):
+            require(m["dirEvidence"] in PENDING, label)
         if m.get("dirUrl"):
             url = urlsplit(m["dirUrl"])
             require(url.scheme == "https" and url.netloc == "qikan.cmes.org"
@@ -53,6 +55,7 @@ def check(mentors, notices):
             date.fromisoformat(m["checkedAt"])
         if "project" in m:
             project = m["project"]
+            require(project.get("reviewStatus") in (None, "仅历史来源"), label)
             date.fromisoformat(project["checkedAt"])
             require(project["topic"] and project["fund"] and project["start"] <= project["end"], label)
         if "programs" in m:
@@ -63,6 +66,12 @@ def check(mentors, notices):
             require(p["title"] and p["journal"] and 1900 < p["year"] <= year, label)
             require(p["url"] == ("https://doi.org/" + p["doi"] if p.get("doi") else m["url"]), label)
             require(p.get("topic", "").strip(), label)
+            status = p.get("reviewStatus")
+            require(status in (None, "仅历史来源", "归属待复核"), label)
+            if status:
+                require(p.get("citationNote", "").startswith(status), label)
+            if p.get("erratum"):
+                require(p.get("doi") and p.get("citationNote") and p["erratum"].startswith("https://doi.org/10."), label)
             if "evidence" in p:
                 require(p["evidence"] == "教师主页列载" or
                         (p["evidence"] == "期刊署名与院系一致" and p.get("doi")) or
@@ -85,16 +94,20 @@ def check(mentors, notices):
         require(official(n["url"]) and n["title"] and n["school"] and n["type"], n["title"])
         date.fromisoformat(n["deadline"])
         date.fromisoformat(n["checkedAt"])
-        if n.get("deadlineTime"):
+        if n.get("deadlineTime") and n["deadlineTime"] != "24:00":
             time.fromisoformat(n["deadlineTime"])
     return {"院校及单位": len({m["school"] for m in mentors}), "导师": len(mentors),
             "方向有官网原文": sum(m["dirEvidence"] in DIRECT for m in mentors),
+            "原页本次未确认": sum(bool(m.get("sourceIssue")) for m in mentors),
             "方向待复核": sum(m["dirEvidence"] in PENDING for m in mentors),
             "有核对日期": sum(bool(m.get("checkedAt")) for m in mentors),
             "附论文": sum(bool(m.get("papers")) for m in mentors),
             "附科研项目": sum(bool(m.get("project")) for m in mentors),
             "附硕士专业代码": sum(m.get("programLevel") == "硕士" for m in mentors),
             "附博士专业代码": sum(m.get("programLevel") == "博士" for m in mentors),
+            "论文归属待复核": sum(p.get("reviewStatus") == "归属待复核" for m in mentors for p in m.get("papers", [])),
+            "论文仅历史来源": sum(p.get("reviewStatus") == "仅历史来源" for m in mentors for p in m.get("papers", [])),
+            "项目仅历史来源": sum(bool(m.get("project", {}).get("reviewStatus")) for m in mentors),
             "论文去重": len(papers), "学生反馈线索": len(voices),
             "署名": sum(v["named"] for v in voices), "通知": len(notices)}
 

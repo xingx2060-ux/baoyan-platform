@@ -145,7 +145,7 @@
 
   function entryHTML(x) {
     const urgent = x.days<=3 && !x.done;
-    const note = x.time ? ' · '+x.time : '';
+    const note = x.before ? ' 前' : x.time ? ' · '+x.time : '';
     const title = x.href ? '<a href="'+esc(x.href)+'">'+esc(x.title)+'</a>' : esc(x.title);
     return `<article data-event="${esc(x.id)}" class="plan-entry${x.done?' completed':''}">
       <button type="button" data-action="locate" aria-label="定位到 ${x.date}"><b>${x.date.slice(-2)}</b>${Number(x.date.slice(5,7))}月</button>

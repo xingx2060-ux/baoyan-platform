@@ -100,11 +100,11 @@
   const campLabels = {open:'可按要求申请', check:'投前需确认', closed:'已截止', later:'往年参考', unknown:'时间待核实'};
   window.campInfo = c => {
     const st = deadlineStatus(c.due, c.deadline);
-    const uncertain = c.sourcePending || /ihep\.cas\.cn\/edu\/bks\/xly\/|gs\.imr\.ac\.cn\/zs\/kysj\//.test(c.url || '');
+    const uncertain = c.sourcePending || !/^https:\/\/[^/]+\.(edu|cas|ac)\.cn\//i.test(c.url || '') || /ihep\.cas\.cn\/edu\/bks\/xly\/|gs\.imr\.ac\.cn\/zs\/kysj\//.test(c.url || '');
     let group = 'unknown';
     if (c.tag === '往年参考') group = 'later';
     else if (c.tag === '已截止' || st.text === '已截止') group = 'closed';
-    else if (c.tag === '已发布' && st.days >= 0) group = c.fit === '可报' && !uncertain ? 'open' : 'check';
+    else if (c.tag === '已发布' && st.days >= 0) group = c.fit === '可报' && !uncertain && !(c.deadlineLabel && st.days === 0) ? 'open' : 'check';
     const summary = campLabels[group]+' · '+(uncertain ? '时间待核实' : (c.deadline || '时间待核实'));
     return {group, label:campLabels[group], summary, live:group === 'open' || group === 'check', uncertain,
       apply:group === 'open' && /^https?:\/\//i.test(c.applyUrl || ''), st};

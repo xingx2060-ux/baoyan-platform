@@ -29,11 +29,12 @@
     for (const {id,title,date,time = '',url,detail} of events) {
       const midnight = new Date(date + 'T00:00:00Z');
       if (!Number.isFinite(+midnight) || midnight.toISOString().slice(0,10) !== date ||
-          (time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))) {
+          (time && time !== '24:00' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))) {
         throw new RangeError('请核对日历日期和时间');
       }
       // 全天事件保持当地日期。只有明确给出时刻才将北京时间转换成 UTC。
-      const start = new Date(date + 'T' + (time || '00:00') + ':00+08:00');
+      const start = time === '24:00' ? new Date(+midnight + 16 * 3600000)
+        : new Date(date + 'T' + (time || '00:00') + ':00+08:00');
       lines.push('BEGIN:VEVENT','UID:' + encodeURIComponent(id) + '@baoyan-platform.local',
         'DTSTAMP:' + stamp(now),'SUMMARY:' + text(title),'TRANSP:TRANSPARENT');
       if (time) {

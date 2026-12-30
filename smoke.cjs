@@ -557,6 +557,52 @@ async function run() {
     assert.match(await page.inputValue('#planName'),/跟进联系/);
     await click('#planCancel');
     console.log('校院政策、截止日期、日历增删改、跟进、备份恢复与 ICS 导出通过');
+    // 核查回归。日历使用北京时间，来源不明的活动不能产生官方提醒。
+    const deadlineAudit = await page.evaluate(()=>{
+      const pending = SITE_DATA.policy.camps.filter(c=>c.sourcePending);
+      const entry = Schedule.catalog.get('camp-ciac-2026');
+      let invalid = false;
+      try { planCalendar([{...entry,time:'24:01'}]); } catch (_) { invalid = true; }
+      return {
+        excluded: pending.length > 0 && pending.every(c=>!Schedule.catalog.has('camp-'+c.id)),
+        title: entry.detail, time:entry.time, midnight:planCalendar([entry]).includes('DTSTART:20270106T160000Z'),
+        invalid, label: Schedule.catalog.get('camp-sia-2026')?.before
+      };
+    });
+    assert.equal(deadlineAudit.excluded,true);
+    assert.match(deadlineAudit.title,/冬季科研训练营/);
+    assert.equal(deadlineAudit.time,'24:00');
+    assert.equal(deadlineAudit.midnight,true);
+    assert.equal(deadlineAudit.invalid,true);
+    assert.match(deadlineAudit.label,/日期前/);
+    await open('database.html');
+    await page.selectOption('#fEvidence','voice');
+    const comparedSchools = await page.evaluate(()=>{
+      const {schoolExtra} = SITE_DATA;
+      const withVoices = Object.values(schoolExtra).filter(s=>s.mentors.some(m=>m.voices?.length)).length;
+      return [withVoices,document.querySelectorAll('#schoolBody tr:not(.row-detail)').length];
+    });
+    assert.ok(comparedSchools[0] > 0);
+    assert.equal(comparedSchools[1],comparedSchools[0]);
+    assert.doesNotMatch(await page.innerText('#schoolBody'),/隐性要求|友好度|规模参考/);
+    await page.selectOption('#fEvidence','');
+    await page.selectOption('#fSort','paper');
+    await click('#schoolBody .row-more');
+    assert.match(await page.innerText('#schoolBody'),/人附论文/);
+    await open('mentors.html');
+    await page.fill('#mKey','西北工业大学 王海丰');
+    assert.match(await page.innerText('#mentorGrid .mentor-date'),/待复核/);
+    await click('#mentorGrid .use-mentor');
+    assert.equal(await page.inputValue('#genPlatform'),'');
+    await page.fill('#mKey','江南大学 张超锋');
+    assert.match(await page.innerText('#mentorGrid .mentor-dir'),/半导体全产业链/);
+    await page.fill('#mKey','10.1103/ww6w-f94m');
+    assert.equal(await page.locator('#mentorGrid a[href="https://doi.org/10.1103/8fl3-19j8"]').count(),1);
+    await page.fill('#mKey','10.1021/acsmaterialslett.0c00398');
+    assert.match(await page.textContent('#mentorGrid .paper-citation'),/归属待复核/);
+    await page.fill('#mKey','武汉理工大学 刘芙蓉');
+    assert.match(await page.textContent('#mentorGrid .paper-citation'),/仅历史来源/);
+    console.log('资料来源、院校覆盖、待核方向、论文勘误和 24:00 跨日导出通过');
     await open('camps.html');
     assert.equal(await page.evaluate(()=>SITE_DATA.policy.camps.some(c=>campInfo(c).uncertain && campInfo(c).apply)),false);
     await open('quiz.html');

@@ -185,7 +185,7 @@
         <!-- 发布节奏：什么时候该刷官网 -->
         <div class="section-head" style="margin-top: 34px;">
           <h2>往年公告发布节奏</h2>
-          <span class="desc">去年真实放榜日期 + 今年预计窗口 · 按学科排，是参考不是承诺</span>
+          <span class="desc">历史观察和准备建议，尚未逐条确认出处，不能据此安排报名。</span>
         </div>
         <div class="camp-rhythm" id="campRhythm"></div>
 
@@ -207,8 +207,8 @@
       <!-- 高校核查：仍属 tab 切换板块 -->
       <div class="tab-pane" data-pane="unicheck" role="tabpanel" hidden>
         <div class="section-head" style="margin-top: 30px;">
-          <h2 id="uniCheckSection">985 / 211 高校侧 · 逐校查过了</h2>
-          <span class="desc">13 所官网直连 · 2 所未核实 · 核查日期 2026-11-16</span>
+          <h2 id="uniCheckSection">高校公告抽查 · 2026 年 11 月存档</h2>
+          <span class="desc">按栏目记录。同一学校可能有多个院系，历史抽查未覆盖所有批次。</span>
         </div>
         <div class="uni-check" id="uniCheck"></div>
       </div>
@@ -273,7 +273,7 @@
           <option value="far">90 天后</option>
           <option value="done">已过参考期</option>
         </select>
-        <span class="desc" style="font-size:12.5px; color:var(--text-light);"><span class="badge badge-green" style="font-size:11px;">✓已核实</span> = 附官方来源链接 · <span class="badge badge-gray" style="font-size:11px;">推算</span> = 按往年规律，以官网为准</span>
+        <span class="desc" style="font-size:12.5px; color:var(--text-light);"><span class="badge badge-green" style="font-size:11px;">主办方入口</span> 仅用于查找通知。未核实的赛程只列参考月份，具体日期以当届通知为准。</span>
       </div>
       <div class="grid grid-3" id="compGrid"></div>
       <div class="empty-tip" id="compEmpty" style="display:none;">该筛选条件下没有竞赛。</div>
@@ -551,14 +551,18 @@
         </tr>`).join('');
 
       const fitCls = { '可报': 'badge-green', '待确认': 'badge-orange', '参考': 'badge-orange', '不相关': 'badge-gray' };
-      document.getElementById('campBrief').innerHTML = (P.campSummary || []).map(t => `
-        <div class="camp-sum"><span>▸</span><p>${window.richText(t)}</p></div>`).join('');
+      const confirmed = P.camps.filter(c=>c.kind!=='other' && !campInfo(c).uncertain && c.due);
+      const pending = P.camps.filter(c=>c.kind!=='other' && campInfo(c).uncertain);
+      document.getElementById('campBrief').innerHTML = `<div class="camp-sum"><p>
+        本站收录 ${confirmed.length} 条有当期通知和日期的冬季活动（含已结束），另有 ${pending.length} 条线索待核实。
+        开放日、科研实践和训练营的用途不同，请以主办方原文为准。
+      </p></div>`;
 
       const campCard = c => {
         const info = campInfo(c);
         return '<div class="camp-card'+(info.live?' live':'')+'"><h4>'+esc(c.unit)+'</h4><p>'+esc(c.name)+'</p>' +
           '<p>'+esc(info.summary)+'</p>' +
-          '<p class="camp-note">'+richText(c.target)+'</p>' +
+          '<p class="camp-note">'+(info.uncertain ? '申请条件及截止时间待核实' : richText(c.target))+'</p>' +
           (c.kind === 'other' ? '<a href="'+esc(c.url)+'" target="_blank" rel="noopener">查看来源 ↗</a>' :
             '<a href="'+campHref(c)+'">核对条件、来源与投递进度 →</a>')+'</div>';
       };
@@ -570,7 +574,7 @@
       // 明确不适用 / 不必再等
       const skip = P.campSkip || [];
       document.getElementById('campSkip').innerHTML = skip.length ? `
-        <div class="skip-head">以下三家<strong>不用再等</strong> —— 已逐条核对官网，写清原因免得白花时间</div>
+        <div class="skip-head">往期排查记录，后续安排请查当届公告</div>
         ${skip.map(x => `
           <div class="skip-row">
             <span class="skip-unit">${window.esc(x.unit)}</span>
@@ -583,9 +587,8 @@
         const rows = UC.rows || [], fails = UC.failRows || [];
         document.getElementById('uniCheck').innerHTML = `
           <div class="uc-head">
-            <div class="uc-stat"><b>${UC.direct}</b><span>所官网直连</span></div>
-            <div class="uc-stat uc-zero"><b>0</b><span>所发布冬令营</span></div>
-            <div class="uc-stat"><b>${fails.length}</b><span>所未核实</span></div>
+            <div class="uc-stat"><b>${rows.length}</b><span>条历史记录</span></div>
+            <div class="uc-stat"><b>${fails.length}</b><span>条未核实</span></div>
             <p class="uc-why">以下是 2026 年 11 月抽查的历史快照。查看 <a href="camps.html">冬令营项目清单</a> 核对后续公告。</p>
           </div>
           <div class="uc-table">
@@ -748,7 +751,7 @@
 
       document.getElementById('compEmpty').style.display = list.length ? 'none' : 'block';
       document.getElementById('compGrid').innerHTML = list.map(c => {
-        const badge = !c.verified ? '<span class="badge badge-gray">往年推算 · 待核实</span>' : c.next
+        const badge = !c.verified || !c.next?.verified ? '<span class="badge badge-gray">往年推算 · 待核实</span>' : c.next
           ? (c.next.days <= 30
             ? `<span class="badge badge-red">距${c.next.label}仅 ${c.next.days} 天</span>`
             : c.next.days <= 120
@@ -757,7 +760,7 @@
           : '<span class="badge badge-gray">本届已结束</span>';
         const evLine = c.events.map(ev => {
           const past = deadlineStatus(ev.date).days < 0;
-          return `<div class="comp-ev${past ? ' past' : ''}"><span>${ev.label}</span><b>${c.verified ? ev.date : ev.date.slice(0,7) + '（参考）'}</b></div>`;
+          return `<div class="comp-ev${past ? ' past' : ''}"><span>${ev.label}</span><b>${c.verified && ev.verified ? ev.date : ev.date.slice(0,7) + '（参考）'}</b></div>`;
         }).join('');
         return `
         <div class="card comp-card">
@@ -772,10 +775,10 @@
           <div style="margin:12px 0 10px;">${badge}</div>
           <div class="comp-events">${evLine}</div>
           <p style="margin-top:10px;">${window.esc(c.fit)}</p>
-          ${c.verified && c.url
-            ? `<a class="comp-src" href="${window.esc(c.url)}" target="_blank" rel="noopener">来源：${window.esc(c.source)} ↗</a>`
+          ${c.url
+            ? `<a class="comp-src" href="${window.esc(c.url)}" target="_blank" rel="noopener">查看赛事网站 ↗</a>`
             : `<span class="comp-src" style="color:var(--text-light);">${window.esc(c.source || '时间按往年规律推算')}</span>`}
-          <div class="tip" style="background:var(--warning-bg); color:#92400e; padding:9px 13px; border-radius:8px; font-size:13px; margin-top:8px;">${window.esc(c.note)}</div>
+          <div class="tip" style="background:var(--warning-bg); color:#92400e; padding:9px 13px; border-radius:8px; font-size:13px; margin-top:8px;">${window.esc(c.note.replace(/^✓\s*(?:2026 届)?已核实[（(：][^。]*。?/, '') || '比赛资格、组队要求与本校认定办法请查当届文件。')}</div>
         </div>`;
       }).join('');
     }
@@ -966,18 +969,18 @@
     document.getElementById('exportBtn').addEventListener('click', () => {
       const names = window.Fav.all().schools;
       if (!names.length) { alert('还没有收藏院校可导出。'); return; }
-      const rows = [['梯度', '院校', '层次', '地区', '优势学科', '四非友好度', '规模参考（含未核实示例）']];
+      const rows = [['梯度', '院校', '层次', '地区', '学科方向', '本站收录师资人数', '附论文人数']];
       ['冲', '稳', '保'].forEach(t => {
         names.filter(n => tiers[n] === t).forEach(n => {
           const s = D.schools.find(x => x.name === n) || {};
           const ex = D.schoolExtra[n] || {};
-          rows.push([t, n, s.level || '', s.region || '', (s.subjects || []).join('/'), ex.friendly || '', s.quota || '']);
+          rows.push([t, n, s.level || '', s.region || '', (s.subjects || []).join('/'), schoolCoverage(ex).total, schoolCoverage(ex).paper]);
         });
       });
       names.filter(n => !tiers[n]).forEach(n => {
         const s = D.schools.find(x => x.name === n) || {};
         const ex = D.schoolExtra[n] || {};
-        rows.push(['未标注', n, s.level || '', s.region || '', (s.subjects || []).join('/'), ex.friendly || '', s.quota || '']);
+        rows.push(['未标注', n, s.level || '', s.region || '', (s.subjects || []).join('/'), schoolCoverage(ex).total, schoolCoverage(ex).paper]);
       });
       const csv = '\ufeff' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });

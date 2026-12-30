@@ -29,12 +29,12 @@
     $('planAlert').textContent = alerts.length+' 项提醒';
     const items = events.map(x=>{
       const c = x.campId && camps.find(c=>campKey(c)===x.campId);
-      return {title:c?shortUnit(c):x.title,due:x.date,label:(x.mine?'我的 · ':'')+(c?campInfo(c).label:x.kind),
+      return {title:c?shortUnit(c):x.title,due:x.date,before:x.before,label:(x.mine?'我的 · ':'')+(c?campInfo(c).label:x.kind),
         href:x.href || 'my.html#countdown'};
     });
-    $('openNow').innerHTML = items.slice(0,4).map(({title,due,label,href})=>{
+    $('openNow').innerHTML = items.slice(0,4).map(({title,due,before,label,href})=>{
       const days = deadlineStatus(due).days;
-      const remain = days===0?'今日截止':days===1?'明日截止':'剩 '+days+' 天';
+      const remain = before ? '此日前完成' : days===0?'今日截止':days===1?'明日截止':'剩 '+days+' 天';
       return `<a class="due-item" href="${href}">
         <time datetime="${due}"><b>${due.slice(-2)}</b>${Number(due.slice(5,7))}月</time>
         <span><strong>${esc(title)}</strong><small>${esc(label)}</small></span>

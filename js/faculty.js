@@ -447,7 +447,7 @@
     {school:"南京大学", unit:"现代工程与应用科学学院", people:[
       {"name":"季殿祥","title":"博导","dir":"功能氧化物薄膜及器件","url":"https://eng.nju.edu.cn/jdx/main.htm","email":"dxji@nju.edu.cn"},
       {"name":"毛鹏","title":"博导","dir":"团簇物理与纳米材料沉积","url":"https://eng.nju.edu.cn/mp/mainm.psp"},
-      {"name":"张晔","title":"博导","dir":"功能高分子与软材料","url":"https://eng.nju.edu.cn/zy/mainm.htm","email":"yezhang@nju.edu.cn"},
+      {"name":"张晔","title":"教授 · 博导","dir":"金属凝胶、功能材料、生物电子器件","url":"https://eng.nju.edu.cn/zy/mainm.htm","email":"yezhang@nju.edu.cn"},
       {"name":"姚淑华","title":"博导","dir":"功能晶体生长","url":"https://eng.nju.edu.cn/ysh/mainm.htm","email":"shyao@nju.edu.cn"},
       {"name":"牛善远","title":"博导","dir":"功能材料设计与制备","url":"https://eng.nju.edu.cn/nsy/main.psp","email":"nius@nju.edu.cn"},
       {"name":"杨玉荣","title":"博导","dir":"铁电、多铁薄膜和异质结构","url":"https://eng.nju.edu.cn/yyr/mainm.htm","email":"yangyr@nju.edu.cn"}
@@ -891,12 +891,12 @@
     ]},
     {school:"南昌大学", unit:"物理与材料学院", people:[
       {"name":"程抱昌","title":"博导","dir":"低维功能材料","url":"https://spms.ncu.edu.cn/info/2802/27082.htm"},
-      {"name":"朱正吼","title":"博导","dir":"非晶与纳米晶软磁材料","url":"https://spms.ncu.edu.cn/info/2972/26862.htm"}
+      {"name":"朱正吼","title":"教授","dir":"磁性功能复合材料与高性能复合材料；铁基非晶/纳米晶合金及其器件；压磁型力敏薄膜及其传感器；结构型雷达波吸收复合材料及其器件；高性能热塑性复合材料及其器件","url":"https://teacher.ncu.edu.cn/publish/090177/"}
     ]},
     {school:"福州大学", unit:"材料科学与工程学院", people:[
       {"name":"欧翔宇","title":"博导","dir":"纳米闪烁体及半导体","url":"https://cl.fzu.edu.cn/info/1179/19731.htm","email":"xiangyu.ou@fzu.edu.cn"},
       {"name":"郑琦正","title":"硕导","dir":"钠电池第一性原理计算","url":"https://cl.fzu.edu.cn/info/1180/18878.htm","email":"qizhengzheng@fzu.edu.cn"},
-      {"name":"万宇驰","title":"硕导","dir":"新能源催化材料","url":"https://cl.fzu.edu.cn/info/1179/19593.htm","email":"wyc@fzu.edu.cn"}
+      {"name":"万宇驰","title":"校聘教授 · 博导","dir":"新能源催化材料构筑与电化学性能调控研究","url":"https://cl.fzu.edu.cn/info/1179/19593.htm","email":"wyc@fzu.edu.cn"}
     ]},
     {school:"江南大学", unit:"机械工程学院", people:[
       {"name":"王东祥","title":"博导","dir":"过程强化技术","url":"https://sme.jiangnan.edu.cn/info/1013/8311.htm","email":"dxwang@jiangnan.edu.cn"},

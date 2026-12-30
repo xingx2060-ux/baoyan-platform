@@ -17,6 +17,42 @@ def run(*args):
 
 
 class Advisor(unittest.TestCase):
+    def test_audited_research(self):
+        for school, name, term in (("南京大学", "张晔", "金属凝胶"),
+                                   ("江南大学", "张超锋", "半导体全产业链"),
+                                   ("河北工业大学", "陈翠欣", "金属层状复合材料")):
+            res = run("mentors", "--school", school, "--name", name, "--official-direction")
+            self.assertIn(term, res["items"][0]["dir"])
+        row = run("mentors", "--name", "王海丰", "--school", "西北工业大学")["items"][0]
+        self.assertIn("404", row["sourceIssue"])
+        self.assertEqual(row["dirEvidence"], "原档待核")
+
+    def test_review_status(self):
+        totals = run("check")
+        self.assertEqual(totals["论文归属待复核"], 12)
+        self.assertEqual(totals["论文仅历史来源"], 11)
+        self.assertEqual(totals["项目仅历史来源"], 9)
+        rows = run("mentors", "--name", "黄云辉", "--school", "武汉理工大学", "--include-history")["items"]
+        self.assertEqual(rows[0]["project"]["reviewStatus"], "仅历史来源")
+        self.assertTrue(any(p.get("reviewStatus") == "仅历史来源" for p in rows[0]["papers"]))
+
+    def test_publisher_match(self):
+        items = run("mentors", "--topic", "10.1021/acsmaterialslett.0c00398")["items"]
+        self.assertTrue(items[0]["papers"][0]["title"].startswith("Revealing Structure Properties"))
+        erratum = run("mentors", "--topic", "10.1103/ww6w-f94m")["items"][0]["papers"][0]
+        self.assertEqual(erratum["erratum"], "https://doi.org/10.1103/8fl3-19j8")
+        paired = run("mentors", "--topic", "10.1016/j.biomaterials.2026.124541")["items"][0]["papers"][0]
+        self.assertIn("2027", paired["citationNote"])
+        self.assertEqual(paired["year"], 2026)
+
+    def test_confirmed_winter_notices(self):
+        entries = run("notices", "--type", "冬令营", "--limit", "50")["items"]
+        self.assertEqual(len(entries), 7)
+        self.assertFalse(any("weixin" in n["url"] for n in entries))
+        ciac = next(n for n in entries if "长春应化所" in n["school"])
+        self.assertEqual((ciac["deadline"], ciac["deadlineTime"]), ("2027-01-06", "24:00"))
+        self.assertIn("日期前", next(n for n in entries if "沈阳自动化" in n["school"])["deadlineLabel"])
+
     def test_structure(self):
         for f in ("SKILL.md", "agents/openai.yaml", "assets/application-plan.md", "references/evidence.md"):
             self.assertTrue((SKILL / f).is_file(), f)

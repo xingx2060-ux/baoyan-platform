@@ -208,7 +208,19 @@
   };
   window.mentorUrl = (school, name) => 'mentors.html?mentor=' + encodeURIComponent(school + '|' + name);
   // 方向的依据与档案、论文的核对状态分别记录。
-  window.directDirection = m => ['官网文字匹配','博士招生目录'].includes(m.dirEvidence);
+  window.mentorReview = m => {
+    if (m.sourceIssue) return m.sourceIssue + ' · 待复核';
+    if (m.snapshot) return '官网索引 · 待复核';
+    return m.checkedAt ? '档案查阅 ' + m.checkedAt : '历史资料 · 待复核';
+  };
+  window.directDirection = m => !m.sourceIssue && ['官网文字匹配','博士招生目录'].includes(m.dirEvidence);
+  window.schoolCoverage = (extra = {}) => {
+    if (extra.coverage) return extra.coverage;
+    const people = extra.mentors || [];
+    const count = test => people.filter(test).length;
+    return {total:people.length, direct:count(window.directDirection), paper:count(m=>m.papers?.length),
+      project:count(m=>m.project), program:count(m=>m.programs?.length), voice:count(m=>m.voices?.length)};
+  };
   window.pendingDirection = m => ['历史资料','原档待核','索引待核'].includes(m.dirEvidence);
   window.directionHTML = function (m) {
     const status = m.dirEvidence || '原档待核';
@@ -229,7 +241,7 @@
     const link = (url, label) => url
       ? '<a href="' + window.esc(url) + '" target="_blank" rel="noopener">' + window.esc(label) + ' ↗</a>' : '';
     return '<div class="mentor-sources">' +
-      link(m.url, m.catalogYear ? m.catalogYear + ' 博士招生目录' : m.snapshot ? '官网原页（待复核）' : m.checkedAt ? '官网资料' : '原资料') +
+      link(m.url, m.catalogYear ? m.catalogYear + ' 博士招生目录' : m.snapshot || m.sourceIssue ? '官网原页（待复核）' : m.checkedAt ? '官网资料' : '原资料') +
       link(m.sourceUrl, m.sourceLabel || '补充来源') + link(m.routeUrl, '2026 研学营通知') +
       (m.email ? '<a href="mailto:' + window.esc(m.email) + '">' + window.esc(m.email) + '</a>' : '') +
       '</div>';
@@ -275,7 +287,7 @@
         if (hit(policySearchText(s))) out.push({type:'政策',title:s.school+' · 2028 届推免',sub:s.unit,href:'my.html?policy='+s.id+'#policy'});
       }
       (D.schools || []).forEach(s => {
-        if (hit(s.name + s.subjects.join('') + (s.strengths || '')))
+        if (hit(s.name + s.subjects.join('')))
           out.push({ type: '院校', title: s.name, sub: `${s.level} · ${s.region} · ${s.subjects.slice(0, 2).join('/')}`, href: 'database.html?m=' + encodeURIComponent(s.name) });
       });
       (D.notices || []).forEach(n => {
@@ -301,8 +313,8 @@
           const voiceHit = !!m.voiceTopics?.length && !profileHit && hit(profile + ' ' + voiceText(m));
           if (voiceHit || profileHit) out.push({
             type:'导师', title:school + ' · ' + m.name,
-            sub:voiceHit ? '学生评价 · ' + m.voiceTopics.join('、') : [m.unit, m.title,
-              m.project && !hit(profile.replace(m.project.topic,'').replace(m.project.fund,'')) ? m.project.topic : m.recent ? '论文主题 · ' + m.recent : (window.pendingDirection(m) ? '待核方向 · ' : window.directDirection(m) ? '' : m.dirEvidence + ' · ') + m.dir].filter(Boolean).join(' · '),
+            sub:voiceHit ? '学生评价 · ' + m.voiceTopics.join('、') : [m.sourceIssue && '来源待复核', m.unit, m.title,
+              m.project && !hit(profile.replace(m.project.topic,'').replace(m.project.fund,'')) ? (m.project.reviewStatus ? '历史项目 · ' : '') + m.project.topic : m.recent ? (m.papers?.some(p=>p.reviewStatus) ? '含待核论文 · ' : '论文主题 · ') + m.recent : (window.pendingDirection(m) ? '待核方向 · ' : window.directDirection(m) ? '' : m.dirEvidence + ' · ') + m.dir].filter(Boolean).join(' · '),
             href:voiceHit ? href + '&voices=all' : href
           });
           const workProfile = m.papers?.length ? window.mentorText(school,m,false) : '';
@@ -311,7 +323,7 @@
             const direct = hit(work);
             const combined = !direct && m.voiceTopics?.length && hit(work + ' ' + voiceText(m));
             if (direct || combined) out.push({
-              type:'论文', title:paper.title, sub:[paper.year,m.name,school,paper.journal].join(' · '),
+              type:'论文', title:paper.title, sub:[paper.year,m.name,school,paper.journal,paper.citationNote].filter(Boolean).join(' · '),
               href:href + '&paper=' + paper.year + '&work=' + encodeURIComponent(paper.title) + (combined ? '&voices=all' : '')
             });
           }
@@ -488,11 +500,10 @@
 
   window.isCampOpen = isCampOpen;
   window.campNoticeSource = function (camp) {
-    if ((camp.url || '').includes('mp.weixin.qq.com/')) return '官方公众号通知';
-    if ((camp.url || '').includes('ihep.cas.cn/edu/bks/xly/')) return '官网栏目';
+    if ((camp.url || '').includes('mp.weixin.qq.com/')) return camp.sourcePending ? '公众号线索 · 待核实' : '官方公众号通知';
     if ((camp.url || '').includes('gs.imr.ac.cn/zs/kysj/')) return '常设项目页';
     if (camp.tag === '往年参考') return '机构官网／往年参考';
-    return '官网通知';
+    return camp.sourcePending ? '官方网站 · 待核实' : '官网通知';
   };
 
   /* ---------- 招生周期 ----------
